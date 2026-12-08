@@ -59,7 +59,7 @@ a:hover { color: var(--ink); }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #050403; }
 #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s ease; }
 .ready #gl { opacity: 1; }
-.fallback { position: absolute; inset: 0; display: none; background: url(photos/ilot.jpg) center 60% / cover no-repeat; filter: brightness(calc(.2 + var(--p, 0) * .8)) saturate(calc(.4 + var(--p, 0) * .6)); }
+.fallback { position: absolute; inset: 0; display: none; background: url(photos/ilot.webp) center 60% / cover no-repeat; filter: brightness(calc(.2 + var(--p, 0) * .8)) saturate(calc(.4 + var(--p, 0) * .6)); }
 .no-webgl .fallback { display: block; }
 .scrim { position: absolute; inset: 0; pointer-events: none; background:
   linear-gradient(90deg, rgba(7, 5, 3, .74) 0%, rgba(7, 5, 3, .42) 30%, rgba(7, 5, 3, 0) 58%),
@@ -143,6 +143,9 @@ a:hover { color: var(--ink); }
 .kelvin button[aria-pressed="true"] { color: var(--ink); background: rgba(242, 238, 231, .09); box-shadow: inset 0 0 0 1px rgba(242, 238, 231, .26); }
 .kelvin button[aria-pressed="true"]::before { opacity: 1; box-shadow: 0 0 10px var(--c, var(--led)); }
 .kelvin button:focus-visible { outline: 2px solid var(--led); outline-offset: 2px; }
+.kelvin .k-sep { width: 1px; height: 18px; margin: 0 6px; background: var(--line); }
+.kelvin .k-q::before { display: none; }
+.kelvin .k-q b { font-weight: 600; color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .hint i::after { animation: none; } }
 
 /* ---------- sections ---------- */
@@ -217,7 +220,8 @@ footer .brand svg { width: 26px; height: 30px; }
   .kelvin .k-short { display: inline; }
   .kelvin .k-label { padding: 0 2px 0 8px; }
   .kelvin button { display: none; min-height: 40px; padding: 0 12px 0 8px; }
-  .kelvin button[aria-pressed="true"] { display: flex; background: none; box-shadow: none; }
+  .kelvin button[aria-pressed="true"], .kelvin .k-q { display: flex; background: none; box-shadow: none; }
+  .kelvin .k-sep { display: none; }
   .steps { grid-template-columns: minmax(0, 1fr); }
   .step, .step + .step { padding: 30px 0 26px; border-left: 0; }
   .step + .step { border-top: 1px solid var(--line); }
@@ -363,6 +367,8 @@ footer .brand svg { width: 26px; height: 30px; }
         <button type="button" data-k="3000" aria-pressed="true" aria-label="3000 kelvins, blanc chaud">3000 K</button>
         <button type="button" data-k="4000" aria-pressed="false" aria-label="4000 kelvins, blanc neutre">4000 K</button>
         <button type="button" data-k="6000" aria-pressed="false" aria-label="6000 kelvins, blanc froid">6000 K</button>
+        <span class="k-sep" aria-hidden="true"></span>
+        <button type="button" class="k-q" id="qbtn" aria-label="Qualité du rendu, cliquer pour changer" title="Qualité du rendu : élevée, moyenne ou légère"><span class="k-long">Qualité</span> <b></b></button>
       </div>
 
       <div class="loader" role="status" aria-live="polite"><i aria-hidden="true"></i><span>Chargement de la cuisine 3D</span></div>
@@ -398,11 +404,11 @@ footer .brand svg { width: 26px; height: 30px; }
     </div>
     <div class="gallery-wrap">
       <div class="gallery" id="gallery" tabindex="0" aria-label="Photos du projet Daniel, défilement horizontal">
-        <figure><img src="photos/ilot.jpg" width="1284" height="1586" alt="Îlot blanc à retombée, base en noyer, quatre tabourets noirs et suspension linéaire, DEL au plancher allumées" loading="lazy" decoding="async"><figcaption><b>01</b>L'îlot à retombée et ses quatre tabourets</figcaption></figure>
-        <figure><img src="photos/allee.jpg" width="1284" height="1605" alt="Allée entre l'îlot et la cuisinière, DEL au bas des armoires qui éclairent le plancher" loading="lazy" decoding="async"><figcaption><b>02</b>L'allée de travail, DEL au plancher</figcaption></figure>
-        <figure><img src="photos/cafe.jpg" width="1200" height="1800" alt="Coin café en noyer, portes ouvertes, tablettes éclairées par des DEL verticales, machines à café sur le comptoir" loading="lazy" decoding="async"><figcaption><b>03</b>Le coin café, portes ouvertes</figcaption></figure>
-        <figure><img src="photos/salon.jpg" width="1284" height="1588" alt="Vue de la cuisine depuis le salon : îlot, tabourets, armoires blanches et réfrigérateur dans une colonne en noyer" loading="lazy" decoding="async"><figcaption><b>04</b>Vue depuis le salon</figcaption></figure>
-        <figure><img src="photos/tiroirs.jpg" width="1800" height="1030" alt="Vue basse le long de l'îlot : tiroirs en noyer à poignées en laiton, four à micro-ondes encastré, cuisinière au fond" loading="lazy" decoding="async"><figcaption><b>05</b>Les tiroirs de l'îlot, la cuisinière au fond</figcaption></figure>
+        <figure><img src="photos/ilot.webp" width="1284" height="1586" alt="Îlot blanc à retombée, base en noyer, quatre tabourets noirs et suspension linéaire, DEL au plancher allumées" loading="lazy" decoding="async"><figcaption><b>01</b>L'îlot à retombée et ses quatre tabourets</figcaption></figure>
+        <figure><img src="photos/allee.webp" width="1284" height="1605" alt="Allée entre l'îlot et la cuisinière, DEL au bas des armoires qui éclairent le plancher" loading="lazy" decoding="async"><figcaption><b>02</b>L'allée de travail, DEL au plancher</figcaption></figure>
+        <figure><img src="photos/cafe.webp" width="1200" height="1800" alt="Coin café en noyer, portes ouvertes, tablettes éclairées par des DEL verticales, machines à café sur le comptoir" loading="lazy" decoding="async"><figcaption><b>03</b>Le coin café, portes ouvertes</figcaption></figure>
+        <figure><img src="photos/salon.webp" width="1284" height="1588" alt="Vue de la cuisine depuis le salon : îlot, tabourets, armoires blanches et réfrigérateur dans une colonne en noyer" loading="lazy" decoding="async"><figcaption><b>04</b>Vue depuis le salon</figcaption></figure>
+        <figure><img src="photos/tiroirs.webp" width="1800" height="1030" alt="Vue basse le long de l'îlot : tiroirs en noyer à poignées en laiton, four à micro-ondes encastré, cuisinière au fond" loading="lazy" decoding="async"><figcaption><b>05</b>Les tiroirs de l'îlot, la cuisinière au fond</figcaption></figure>
       </div>
       <p class="wrap g-note">Photos du projet Daniel. Glissez ou utilisez les flèches pour parcourir.</p>
     </div>
@@ -475,7 +481,27 @@ const TEST = Q.has('test');
 if (Q.has('clean')) document.documentElement.classList.add('clean');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SMALL = matchMedia('(max-width: 760px)').matches;
-const HQ = !SMALL && !Q.has('lq');
+
+/* ---- quality tier: high / medium / low. From the address (?q=), else the visitor's saved choice, else a guess from the GPU ---- */
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+function guessTier() {
+  if (SMALL) return 'low';
+  let gpu = '';
+  try {
+    const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl');
+    const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    gpu = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : String(gl && gl.getParameter(gl.RENDERER));
+  } catch (e) {}
+  const g = gpu.toLowerCase();
+  if (/swiftshader|llvmpipe|software/.test(g)) return 'low';
+  if (/apple m\d|apple gpu|geforce|rtx|gtx|radeon (rx|pro)|arc\b/.test(g) && !/mobile/.test(g)) return 'high';
+  if (/intel|iris|uhd|hd graphics|mali|adreno|powervr|radeon|vega/.test(g)) return 'medium';
+  return 'medium';   // unknown: start in the middle, the page can step down by itself
+}
+const TIERS = ['high', 'medium', 'low'];
+const TIER = TIERS.includes(Q.get('q')) ? Q.get('q') : Q.has('lq') ? 'low' : TIERS.includes(store.get('aube-q')) ? store.get('aube-q') : TIERS.includes(store.get('aube-q-auto')) ? store.get('aube-q-auto') : guessTier();
+const HQ = TIER !== 'low';           // reflection, occlusion, 2K textures
+const TOP = TIER === 'high';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const lin = (p, a, b) => clamp01((p - a) / (b - a));
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -644,6 +670,19 @@ kBtns.forEach((b, i) => b.addEventListener('click', () => {
 }));
 if (Q.has('k')) setKelvin(+Q.get('k') || 3000);
 
+/* rendering quality: the choice is saved and the page reloads at the same place */
+const qbtn = document.getElementById('qbtn');
+const TIER_NAME = { high: 'Élevée', medium: 'Moyenne', low: 'Légère' };
+qbtn.querySelector('b').textContent = TIER_NAME[TIER];
+qbtn.addEventListener('click', () => {
+  const next = TIERS[(TIERS.indexOf(TIER) + 1) % TIERS.length];
+  store.set('aube-q', next);
+  try { sessionStorage.setItem('aube-scroll', String(scrollY)); } catch (e) {}
+  const u = new URL(location.href); u.searchParams.delete('q'); u.searchParams.delete('lq');
+  location.replace(u.href);
+});
+try { const y = sessionStorage.getItem('aube-scroll'); if (y !== null) { sessionStorage.removeItem('aube-scroll'); history.scrollRestoration = 'manual'; requestAnimationFrame(() => scrollTo(0, +y)); } } catch (e) {}
+
 /* drawers: a click or a tap opens the one under the pointer, the mouse hovering over one nudges it out */
 if (kitchen) {
   const glc = document.getElementById('gl');
@@ -687,7 +726,7 @@ function buildKitchen() {
   scene.background = new THREE.Color(0x040305);
   const pmrem = new THREE.PMREMGenerator(renderer);
   // the environment is the kitchen itself, captured from the middle of the aisle (same size from the start: no shader recompiles)
-  const cubeRT = new THREE.WebGLCubeRenderTarget(HQ ? 256 : 128, { type: THREE.HalfFloatType });
+  const cubeRT = new THREE.WebGLCubeRenderTarget(TOP ? 256 : 128, { type: THREE.HalfFloatType });
   let envRT = pmrem.fromCubemap(cubeRT.texture);
   scene.environment = envRT.texture;
   scene.environmentIntensity = 0.85;
@@ -718,22 +757,22 @@ function buildKitchen() {
     const t = tl.load(url);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.anisotropy = Math.min(HQ ? 12 : 4, maxAniso);
+    t.anisotropy = Math.min(TOP ? 12 : HQ ? 8 : 4, maxAniso);
     return t;
   };
-  const RES = HQ ? '2k' : '1k';
+  const RES = TOP ? '2k' : '1k';
   const WALNUT_UV = [0.917, 1.083];   // metres covered by one tile of the walnut texture (across, along the grain)
   const T = {
-    walnut: tex('tex/walnut_' + RES + '.jpg'),
-    walnutN: tex('tex/walnut_n_' + RES + '.jpg', false),
-    walnutR: tex('tex/walnut_r.jpg', false),
-    quartz: tex('tex/quartz_' + RES + '.jpg'),
-    tile: tex('tex/tile_' + RES + '.jpg'),
-    tileN: tex('tex/tile_n.jpg', false),
-    tileR: tex('tex/tile_r.jpg', false),
-    steelR: tex('tex/steel_r.jpg', false),
-    steelN: tex('tex/steel_n.jpg', false),
-    oak: tex('tex/oak.jpg'),
+    walnut: tex('tex/walnut_' + RES + '.webp'),
+    walnutN: tex('tex/walnut_n_' + RES + '.webp', false),
+    walnutR: tex('tex/walnut_r.webp', false),
+    quartz: tex('tex/quartz_' + RES + '.webp'),
+    tile: tex('tex/tile_' + RES + '.webp'),
+    tileN: tex('tex/tile_n.webp', false),
+    tileR: tex('tex/tile_r.webp', false),
+    steelR: tex('tex/steel_r.webp', false),
+    steelN: tex('tex/steel_n.webp', false),
+    oak: tex('tex/oak.webp'),
   };
 
   function gradTex(fn, w, h) {
@@ -1446,7 +1485,7 @@ function buildKitchen() {
     s.target.position.set(tx, ty, tz);
     if (shadow) {
       s.castShadow = true;
-      s.shadow.mapSize.set(HQ ? 1024 : 512, HQ ? 1024 : 512);
+      s.shadow.mapSize.set(TOP ? 1024 : 512, TOP ? 1024 : 512);
       s.shadow.camera.near = 0.2; s.shadow.camera.far = 4;
       s.shadow.bias = -0.0004; s.shadow.normalBias = 0.02;
     }
@@ -2014,7 +2053,7 @@ function buildKitchen() {
   dome.visible = false;
   scene.add(dome);
   cubeCam.layers.enable(1);
-  let envSig = -1, envTime = -1e9, envStale = false, lastChange = 0, envEvery = HQ ? 150 : 320;
+  let envSig = -1, envTime = -1e9, envStale = false, lastChange = 0, envEvery = TOP ? 150 : HQ ? 260 : 400;
   function captureEnv() {
     const s = reflU.uReflStrength.value, pv = plan.group.visible;
     reflU.uReflStrength.value = 0;
@@ -2139,7 +2178,7 @@ function buildKitchen() {
   }
 
   /* ---------- post-processing: AO, bloom, tone mapping, grain ---------- */
-  const samples = HQ && !TEST ? 4 : 0;
+  const samples = TEST ? 0 : TOP ? 4 : HQ ? 2 : 0;
   const rt = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
@@ -2148,8 +2187,10 @@ function buildKitchen() {
     gtao = new GTAOPass(scene, camera, 16, 16);
     gtao.output = GTAOPass.OUTPUT.Default;
     gtao.blendIntensity = 0.85;
-    gtao.updateGtaoMaterial({ radius: 0.3, distanceExponent: 1.6, thickness: 1.2, scale: 1.0, samples: 16, distanceFallOff: 1.0, screenSpaceRadius: false });
-    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+    gtao.updateGtaoMaterial({ radius: 0.3, distanceExponent: 1.6, thickness: 1.2, scale: 1.0, samples: TOP ? 16 : 8, distanceFallOff: 1.0, screenSpaceRadius: false });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: TOP ? 16 : 8 });
+    // in the middle tier the occlusion is worked out on half the pixels: it is soft anyway, the saving is large
+    if (!TOP) { const gs = gtao.setSize.bind(gtao); gtao.setSize = (w, h) => gs(Math.round(w / 2), Math.round(h / 2)); }
     // light decals are paint, not geometry: keep them out of the occlusion pass
     const gtaoRender = gtao.render.bind(gtao);
     gtao.render = (...args) => {
@@ -2188,14 +2229,15 @@ function buildKitchen() {
     const w = stageEl.clientWidth, h = stageEl.clientHeight;
     stageH = h;
     region = null;
-    const cap = SMALL ? 1.25e6 : 2.1e6;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.6, Math.sqrt(cap / (w * h)));
+    const cap = SMALL ? 1.0e6 : TOP ? 2.0e6 : HQ ? 1.4e6 : 1.0e6;   // pixels drawn, at most
+    let dpr = Math.min(window.devicePixelRatio || 1, TOP ? 1.5 : HQ ? 1.25 : 1, Math.sqrt(cap / (w * h)));
     dpr = Math.max(0.6, dpr * quality);
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     composer.setPixelRatio(dpr);
     composer.setSize(w, h);
-    reflTarget.setSize(Math.max(64, Math.round(w * dpr * 0.5)), Math.max(64, Math.round(h * dpr * 0.5)));
+    const rs = TOP ? 0.5 : 0.4;
+    reflTarget.setSize(Math.max(64, Math.round(w * dpr * rs)), Math.max(64, Math.round(h * dpr * rs)));
     camera.aspect = w / h;
     grade.uniforms.uAspect.value = Math.min(1.6, w / h);
     dirty = true;
@@ -2357,7 +2399,9 @@ function buildKitchen() {
     window.__frames = frames;
     if (changed && dt > 0) {
       slow = dt > 0.045 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 24) {
+      if (slow > 12) {
+        // remember that this device struggles: the next visit starts one tier lower
+        if (!Q.has('q') && !store.get('aube-q') && TIER !== 'low') store.set('aube-q-auto', TIER === 'high' ? 'medium' : 'low');
         // degrade gracefully: ambient occlusion first, then the floor reflection, then resolution
         if (gtao && gtao.enabled) gtao.enabled = false;
         else if (reflOn) { reflOn = false; reflU.uReflStrength.value = 0; }
