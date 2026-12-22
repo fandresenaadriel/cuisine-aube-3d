@@ -1,0 +1,28 @@
+# Cuisine Aube
+
+> Cuisine Aube conçoit et réalise des cuisines haut de gamme dans le Grand Montréal (Québec, Canada) : consultation gratuite, plan 3D avant les travaux, une seule équipe de la démolition à la finition. Slogan : « Cuisines haut de gamme sans complexité ».
+
+- Téléphone : 438 630-0841
+- Courriel : jonathan@cuisineaube.ca
+- Site principal : https://www.cuisineaube.ca/fr/ (projets détaillés, témoignages, formulaire de soumission)
+- Heures : du lundi au vendredi de 9 h à 17 h, le samedi sur rendez-vous
+- Secteur : Grand Montréal et ses couronnes (projets livrés à Montréal, Saint-Jérôme, Saint-Calixte)
+
+## Services
+- Consultation gratuite et soumission sans engagement
+- Design de cuisine et plan 3D présenté avant les travaux
+- Fabrication d'armoires (noyer, chêne clair ou blanchi, laque blanche ou graphite, coin café escamotable)
+- Rénovation clé en main : comptoirs en quartz ou pierre, dosserets, éclairage DEL intégré (au plancher, sous les armoires, dans les tiroirs), plancher
+
+## Cuisines réalisées (photos sur cette page)
+- Projet Daniel — moderne, noyer foncé et blanc, îlot blanc à retombée, DEL au plancher, coin café escamotable
+- Projet Caroline — transitionnel, Saint-Jérôme, blanc et chêne clair, quartz veiné d'or, pensé pour la famille
+- Projet Olivier — contemporain, Saint-Calixte, îlot en onyx rétroéclairé, chêne massif, maison de bois rond
+- Blanc, graphite et quartz marbré — îlot en cascade, dosseret marbré jusqu'au plafond
+- Chêne blanchi et pierre dorée — comptoir en cascade, cellier à vin encastré
+- Blanc et chêne sous un plafond cathédrale — niche en arche pour le coin café, vitrines éclairées
+- Blanc et quartz noir veiné — armoires blanches jusqu'au plafond, îlot noir à veines blanches
+- Noyer clair et plancher ardoise — DEL sous les armoires et au ras du plancher
+
+## Cette page
+- https://cuisine-aube-3d.vercel.app/ : visite 3D au défilement (du plan à la cuisine qui s'allume), photos des 8 cuisines, méthode en trois étapes, questions fréquentes, contact. La scène 3D est un modèle inspiré du projet Daniel ; seules les photos montrent les vraies cuisines.
