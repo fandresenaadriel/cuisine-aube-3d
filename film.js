@@ -228,20 +228,37 @@ let filmVisible = true;
 new IntersectionObserver((e) => { filmVisible = e[0].isIntersecting; }, { rootMargin: '100px' }).observe(film);
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const gap = (now - last) / 1000, dt = Math.min(0.1, gap);
   last = now;
   const prev = qNow;
   qNow += (qTarget - qNow) * (REDUCED || TEST ? 1 : 1 - Math.exp(-dt * 5.5));
   if (Math.abs(qTarget - qNow) < 0.00003) qNow = qTarget;
   const t = tOfQ(qNow);
   if (qNow !== prev) updateOverlay(t, qNow);
-  if (kitchen && filmVisible && !document.hidden) kitchen.render(t, qNow !== prev, dt);
+  if (kitchen && filmVisible && !document.hidden) kitchen.render(t, qNow !== prev, dt, gap);
 }
 requestAnimationFrame(frame);
 
 function buildKitchen() {
   const canvas = document.getElementById('gl');
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('WebGL2 indisponible');
+  /* 13 strips and 3 pot lights: each pixel only works out the ones that can reach it (lit, facing it, less than 3.3 m away) */
+  {
+    const C = THREE.ShaderChunk, sub = (k, x, y) => { if (!C[k].includes(x)) console.warn('film: chunk', k); C[k] = C[k].split(x).join(y); };
+    sub('lights_physical_pars_fragment', 'texture2D( ltc_1, uv )', 'textureLod( ltc_1, uv, 0.0 )'); sub('lights_physical_pars_fragment', 'texture2D( ltc_2, uv )', 'textureLod( ltc_2, uv, 0.0 )');
+    sub('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 'unpackRGBAToDepth( textureLod( depths, uv, 0.0 ) )');
+    sub('lights_fragment_begin', 'RE_Direct_RectArea( rectAreaLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );', `
+		if ( rectAreaLight.color.r > 0.0 ) {
+			vec3 rlH = rectAreaLight.halfWidth, rlP = geometryPosition - rectAreaLight.position;
+			vec3 rlQ = rlP - rlH * clamp( dot( rlP, rlH ) / max( dot( rlH, rlH ), 1e-6 ), - 1.0, 1.0 );
+			float rlD = dot( rlQ, rlQ );
+			if ( rlD < 11.0 && dot( cross( rectAreaLight.halfHeight, rlH ), rlP ) > 0.0 && max( dot( geometryNormal, rlH - rlP ), dot( geometryNormal, - rlH - rlP ) ) > - 0.02 ) {
+				rectAreaLight.color *= 1.0 - smoothstep( 6.0, 11.0, rlD );
+				RE_Direct_RectArea( rectAreaLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+			}
+		}`);
+    sub('lights_fragment_begin', 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( spotShadowMap', 'directLight.color *= ( directLight.visible && receiveShadow && directLight.color.r > 0.0 ) ? getShadow( spotShadowMap');
+  }
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -268,7 +285,7 @@ function buildKitchen() {
   const kelvin = (k) => new THREE.Color().setRGB(...kelvinRGB(k), THREE.SRGBColorSpace);
   const REF_LUM = lumOf(kelvin(3000));
   // same light output at every temperature: only the tint changes
-  const ledAt = (k) => { const c = kelvin(k); return c.multiplyScalar(REF_LUM / lumOf(c)); };
+  const ledAt = (k) => { const c = kelvin(k); c.multiplyScalar(REF_LUM / lumOf(c)); return c.lerp(new THREE.Color(REF_LUM, REF_LUM, REF_LUM), 0.3); };   /* the eye adapts: warm white, not orange */
   const LED = ledAt(3000);
   const POT = ledAt(3000);
   const ledGoal = LED.clone();
@@ -1730,7 +1747,7 @@ function buildKitchen() {
     };
     composer.addPass(gtao);
   }
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.62, 1.3);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.16, 0.4, 1.6);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass({
@@ -1801,7 +1818,7 @@ function buildKitchen() {
   }
 
   let first = true, frames = 0, introClock = 0, introDraw = 0, lampOn = false;
-  function render(t, changed, dt) {
+  function render(t, changed, dt, gap = 0) {
     if (!loaded) return;
     const now = performance.now();
     tNow = t;
@@ -1927,7 +1944,7 @@ function buildKitchen() {
     if (first) { first = false; document.body.classList.add('ready'); }
     window.__frames = frames;
     if (changed && dt > 0) {
-      slow = dt > 0.045 ? slow + 1 : Math.max(0, slow - 1);
+      slow = gap > 0.036 && gap < 0.3 ? slow + 1 : Math.max(0, slow - 1);   // a tab in the background gets one frame a second: that is not a slow machine
       if (slow > 12) {
         // remember that this device struggles: the next visit starts one tier lower
         if (!Q.has('q') && !store.get('aube-q') && TIER !== 'low') store.set('aube-q-auto', TIER === 'high' ? 'medium' : 'low');
