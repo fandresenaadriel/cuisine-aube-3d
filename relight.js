@@ -18,11 +18,13 @@ const AGX = `vec3 agx(vec3 c){
 /* the colour of the hanging cables is the same everywhere: worked out once per corner, not once per pixel */
 const VS = `precision highp float;attribute vec2 p;varying vec2 v;varying vec3 vC;uniform vec3 uCC;uniform float uExp,uCon,uSat;
 ${AGX}void main(){v=p*.5+.5;vC=agx(uCC*uExp);gl_Position=vec4(p,0.,1.);}`;
-const FS = `precision highp float;varying vec2 v;varying vec3 vC;
+/* explicit level of detail: without it, Direct3D unrolls the whole depth walk for every pixel instead of stopping at the first hit */
+const HEAD = (v2, lod) => v2 ? ['#version 300 es\n#define attribute in\n#define varying out\n', '#version 300 es\nprecision highp float;\nprecision highp sampler2D;\n#define varying in\n#define TX(s,u) textureLod(s,u,0.)\nout vec4 oC;\n#define FRAG oC\n'] : ['', (lod ? '#extension GL_EXT_shader_texture_lod : enable\n#define TX(s,u) texture2DLodEXT(s,u,0.)\n' : '#define TX(s,u) texture2D(s,u)\n') + 'precision highp float;\n#define FRAG gl_FragColor\n'];
+const FS = `varying vec2 v;varying vec3 vC;
 uniform sampler2D uG0,uG1,uG2,uG3,uG4,uZ,uT;uniform vec3 uW0,uW1,uW2,uW3,uW4;
 uniform vec2 uTan,uOff,uFull,uM;uniform vec3 uCam;uniform vec2 uNF;uniform float uPx,uZt,uExp,uTime,uTA,uSeed;uniform vec4 uTR;uniform vec3 uTC;uniform float uCon,uSat;uniform vec3 uCa[4],uCb[4];uniform vec4 uCr;
-float dz(vec2 u){float i=texture2D(uZ,vec2((u.x-uM.x)/uM.y,u.y)).r;return 1./mix(1./uNF.y,1./uNF.x,i);}
-vec3 g(sampler2D t,vec2 u,vec3 w){vec3 c=texture2D(t,u).rgb;return c*c*w;}
+float dz(vec2 u){float i=TX(uZ,vec2((u.x-uM.x)/uM.y,u.y)).r;return 1./mix(1./uNF.y,1./uNF.x,i);}
+vec3 g(sampler2D t,vec2 u,vec3 w){vec3 c=TX(t,u).rgb;return c*c*w;}
 ${AGX}float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 /* a letter being switched on: a first flash, a gap, a second flash, then steady */
 float fl(float t){float a=smoothstep(0.,.05,t)*.7;a*=1.-.85*smoothstep(.07,.09,t)*(1.-smoothstep(.17,.2,t));a*=1.-.6*smoothstep(.26,.28,t)*(1.-smoothstep(.33,.36,t));return max(a,smoothstep(.36,.62,t));}
@@ -45,11 +47,11 @@ void main(){
   vec3 c=g(uG0,t,uW0)+g(uG1,t,uW1)+g(uG2,t,uW2)+g(uG3,t,uW3)+g(uG4,t,uW4);
   c=agx(c*uExp);
   if(uTA>0.){float st=uZt-uCam.z; vec2 q=(uCam.xy+r*st-uTR.xy)/uTR.zw+.5;
-    if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 k=texture2D(uT,vec2(q.x,1.-q.y)); float n=floor(k.g*255./12.+.5); float vis=smoothstep(uZt-.05,uZt+.05,z);
+    if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 k=TX(uT,vec2(q.x,1.-q.y)); float n=floor(k.g*255./12.+.5); float vis=smoothstep(uZt-.05,uZt+.05,z);
       float b=fl(uTime-n*.105-hs(vec2(n,uSeed))*.09); c=mix(c,mix(vec3(.62,.58,.52),uTC,b),k.r*vis*uTA*mix(.13,1.,b));}}
   /* hanging cables, true lines in space, in front of the letters */
   for(int i=0;i<4;i++){float w=uCr[i];if(w>0.){vec3 A=uCa[i]-uCam,B=uCb[i]-uCam;if(A.z>.1&&B.z>.1){vec2 a=A.xy/A.z,b=B.xy/B.z,ab=b-a;float h=clamp(dot(r-a,ab)/dot(ab,ab),0.,1.);float d=length(r-a-ab*h),px=uPx,hw=max(w/mix(A.z,B.z,h),px*.55);c=mix(c,vC,(1.-smoothstep(hw-px*.5,hw+px*.5,d))*step(mix(A.z,B.z,h),z+.05));}}}
-  c+=(hs(gl_FragCoord.xy+uTime)-.5)/255.; gl_FragColor=vec4(c,1.);}`;
+  c+=(hs(gl_FragCoord.xy+uTime)-.5)/255.; FRAG=vec4(c,1.);}`;
 const lk = (k) => { const t = k / 100, c = [t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592), t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492), t >= 66 ? 255 : 138.5177312231 * Math.log(t - 10) - 305.0447927307].map((v) => clamp(v / 255)); return c.map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); };
 const L3 = lk(3000);
 A.tint = (k) => { /* the eye adapts: a 6000 K strip reads as cold white, not as blue */ const ad = 1 - 0.42 * Math.max(0, Math.min(1, (k - 3000) / 3000)), a = lk(k), r = a.map((v, i) => Math.pow(v / L3[i], ad)), l = 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]; return r.map((v) => v / Math.pow(l, 0.75)); };
@@ -57,9 +59,9 @@ A.cssK = (k, w = 0.4) => 'rgb(' + lk(k).map((v) => Math.round(255 * (w + (1 - w)
 
 class Relight {
   constructor(cv) {
-    this.cv = cv; const gl = this.gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('webgl');
+    this.cv = cv; const op = { antialias: false, alpha: false, powerPreference: 'high-performance' }, g2 = cv.getContext('webgl2', op), gl = this.gl = g2 || cv.getContext('webgl', op); if (!gl) throw new Error('webgl'); const hd = HEAD(!!g2, !g2 && gl.getExtension('EXT_shader_texture_lod'));
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const p = this.p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gl.useProgram(p);
+    const p = this.p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, hd[0] + VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, hd[1] + FS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gl.useProgram(p);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); gl.useProgram(p); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.u = new Proxy({}, { get: (o, n) => (n in o ? o[n] : (o[n] = gl.getUniformLocation(p, n))) });
     ['uG0', 'uG1', 'uG2', 'uG3', 'uG4', 'uZ', 'uT'].forEach((n, i) => gl.uniform1i(this.u[n], i));
