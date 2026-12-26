@@ -30,7 +30,8 @@ function guessTier() {
   const g = gpu.toLowerCase();
   if (/swiftshader|llvmpipe|software/.test(g)) return 'low';
   if (/apple m\d|apple gpu|geforce|rtx|gtx|radeon (rx|pro)|arc\b/.test(g) && !/mobile/.test(g)) return 'high';
-  if (/intel|iris|uhd|hd graphics|mali|adreno|powervr|radeon|vega/.test(g)) return 'medium';
+  if (/uhd graphics|hd graphics/.test(g) && !/iris|arc/.test(g)) return 'low';   // small Intel chips: 55 images a second instead of 25, and the full picture at rest
+  if (/intel|iris|mali|adreno|powervr|radeon|vega/.test(g)) return 'medium';
   return 'medium';   // unknown: start in the middle, the page can step down by itself
 }
 const TIERS = ['high', 'medium', 'low'];
@@ -1768,6 +1769,7 @@ function buildKitchen() {
 
   /* ---------- sizing, adaptive quality ---------- */
   let quality = 1;
+  let crisp = false;   // at rest: one picture in full definition; in motion: fewer pixels, every image on time
   let slow = 0;
   let stageH = 1;
   const stageEl = canvas.parentElement;
@@ -1778,6 +1780,8 @@ function buildKitchen() {
     const cap = SMALL ? 1.0e6 : TOP ? 2.0e6 : HQ ? 1.4e6 : 1.0e6;   // pixels drawn, at most
     let dpr = Math.min(window.devicePixelRatio || 1, TOP ? 1.5 : HQ ? 1.25 : 1, Math.sqrt(cap / (w * h)));
     dpr = Math.max(0.6, dpr * quality);
+    if (crisp) dpr = Math.max(dpr, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt((SMALL ? 1.5e6 : 2.6e6) / (w * h))));
+    for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== (crisp ? 4 : samples)) { t.samples = crisp ? 4 : samples; t.dispose(); }
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     composer.setPixelRatio(dpr);
@@ -1846,6 +1850,8 @@ function buildKitchen() {
       busy = true;
     }
     const idleEnv = envStale && now - lastChange > 180;
+    const still = !changed && !busy && !first && !idleEnv && now - lastChange > 240;
+    if (still !== crisp && !TEST) { crisp = still; resize(); }
     if (!changed && !dirty && !idleEnv && !busy) return;
     dirty = false;
 
