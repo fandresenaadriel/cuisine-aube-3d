@@ -58,6 +58,7 @@ layout(location=0) in vec3 aP;uniform mat4 uVP;out float vT;void main(){vT=aP.z;
 const LF = `#version 300 es
 precision highp float;in float vT;uniform float uP,uA;uniform vec3 uC;out vec4 o;void main(){if(vT>uP)discard;float h=smoothstep(uP-.03,uP,vT);float a=uA;o=vec4(mix(uC,vec3(1.,.93,.8),h)*a,a);}`;
 
+const VQ = window.AUBE_V ? '?v=' + window.AUBE_V : '';
 class Viewer {
   constructor(sec) {
     this.sec = sec; this.run = $('.v3-run', sec); this.st = $('.v3-stage', sec); this.cv = $('canvas', sec); this.key = sec.dataset.m; this.arts = $$('.v3-ph article', sec); this.met = $('.v3-meter b', sec); this.load_ = $('.v3-load', sec);
@@ -68,11 +69,11 @@ class Viewer {
     const gl = this.gl = this.cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('webgl2');
     this.cbf = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); const an = gl.getExtension('EXT_texture_filter_anisotropic'); this.an = an ? [an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT))] : null;
     const bar = (v) => this.load_.style.setProperty('--l', v); bar(0.08);
-    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `k/${this.key}/model.js`; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); const M = this.M = window.AUBE_M; bar(0.45);
+    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `k/${this.key}/model.js${VQ}`; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); const M = this.M = window.AUBE_M; bar(0.45);
     this.prog = this.mk(VS, FS); this.lprog = this.mk(LV, LF); this.build(M); bar(0.6);
     const im = (s) => new Promise((ok) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = s; }); let done = 0; const names = [...new Set(M.g.filter((g) => g.t).map((g) => g.t))], lms = ['Sj', 'Sl', 'Se', 'Fj', 'Fl'], tot = names.length + lms.length, tick = (i) => { bar(0.6 + 0.4 * ++done / tot); return i; };
     this.T = {}; const reps = {}; M.g.forEach((g) => { if (g.t) reps[g.t] = g.rep; });
-    await Promise.all([...names.map((n) => im(`k/t/${n}.webp`).then((i) => { this.T[n] = this.tex(i, true, reps[n]); tick(); })), ...lms.map((n) => im(`k/${this.key}/lm_${n}.webp`).then((i) => { this.T[n] = this.tex(i, false); tick(); }))]);
+    await Promise.all([...names.map((n) => im(`k/t/${n}.webp${VQ}`).then((i) => { this.T[n] = this.tex(i, true, reps[n]); tick(); })), ...lms.map((n) => im(`k/${this.key}/lm_${n}.webp${VQ}`).then((i) => { this.T[n] = this.tex(i, false); tick(); }))]);
     this.white = this.tex(null); this.env(); this.dummy = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.dummy); for (let i = 0; i < 6; i++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.NEAREST); this.ready = true; this.st.classList.add('ok'); this.ui(); this.kick();
   }
   mk(v, f) { const gl = this.gl, sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }; const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}; return { p, u: new Proxy(u, { get: (o, n) => (n in o ? o[n] : (o[n] = gl.getUniformLocation(p, n))) }) }; }

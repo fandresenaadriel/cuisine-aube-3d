@@ -3,7 +3,7 @@
 (() => {
 'use strict';
 const A = window.Aube, K = window.AUBE_K; if (!A || !K) return;
-const { clamp, lerp, ease, lin, REDUCED, $, $$ } = A;
+const { clamp, lerp, ease, lin, REDUCED, $, $$ } = A; const VQ = window.AUBE_V ? '?v=' + window.AUBE_V : '';
 const AGX = `vec3 agx(vec3 c){
   c=mat3(.6274,.0691,.0164,.3293,.9195,.0880,.0433,.0113,.8956)*c;
   c=mat3(.856627153315983,.137318972929847,.11189821299995,.0951212405381588,.761241990602591,.0767994186031903,.0482516061458583,.101439036467562,.811302368396859)*c;
@@ -77,7 +77,7 @@ class Relight {
     if (this.sets[key]) return this.sets[key].p; const k = K[key], S = this.sets[key] = { ok: false, t: 0 }, sf = this.small ? 'm' : ''; S.m = this.small ? k.m : [0, 1];
     const img = (s) => new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => (i.decode ? i.decode().then(() => ok(i), () => ok(i)) : ok(i)); i.onerror = no; i.src = s; });
     const fonts = document.fonts && document.fonts.load ? Promise.race([document.fonts.load('400 60px "Instrument Serif"'), new Promise((r) => setTimeout(r, 1500))]).catch(() => 0) : Promise.resolve();
-    S.p = Promise.all([...k.groups.map((g, i) => img(`k/${key}/g${i}${sf}.webp`)), img(`k/${key}/z${sf}.webp`), fonts]).then(async (r) => {
+    S.p = Promise.all([...k.groups.map((g, i) => img(`k/${key}/g${i}${sf}.webp${VQ}`)), img(`k/${key}/z${sf}.webp${VQ}`), fonts]).then(async (r) => {
       S.g = []; for (let i = 0; i < k.groups.length; i++) { S.g.push(this.tex(r[i])); await new Promise((q) => requestAnimationFrame(q)); }
       S.z = this.tex(r[k.groups.length], true); const w = this.word(k.word); S.wa = w.width / w.height; S.w = this.tex(w); S.ok = true; return S;
     }); return S.p;

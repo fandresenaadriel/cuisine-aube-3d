@@ -5,6 +5,12 @@ for f in os.listdir(R):
     if f in('.git','README.md'): continue
     p=R+f; shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 keep=lambda p: not re.search(r'(hero\.json|\.png)$',p)
+# les fichiers des cuisines portent un numéro de version : une mise à jour s'affiche tout de suite
+import hashlib
+h=hashlib.md5()
+for f in sorted(glob.glob(D+'k/**/*',recursive=True)):
+    if os.path.isfile(f) and keep(f): h.update(os.path.relpath(f,D).encode()); h.update(open(f,'rb').read())
+V=h.hexdigest()[:8]
 n=0
 for root,_,fs in os.walk(D):
     for f in fs:
@@ -12,7 +18,7 @@ for root,_,fs in os.walk(D):
         if not keep(s): continue
         d=R+os.path.relpath(s,D); os.makedirs(os.path.dirname(d),exist_ok=True)
         if f.endswith('.html'):
-            t=open(s,encoding='utf-8').read(); t=re.sub(r'href="index\.html"','href="/"',t); t=re.sub(r'href="((?:3d|realisations|methode|questions|contact)[a-z0-9-]*)\.html(#[^"]*)?"',lambda m:f'href="/{m.group(1)}{m.group(2) or ""}"',t); t=re.sub(r"'((?:realisations|methode|questions|contact))\.html",r"'/\1",t); open(d,'w',encoding='utf-8').write(t)
+            t=open(s,encoding='utf-8').read(); t=re.sub(r'href="index\.html"','href="/"',t); t=re.sub(r'href="((?:3d|realisations|methode|questions|contact)[a-z0-9-]*)\.html(#[^"]*)?"',lambda m:f'href="/{m.group(1)}{m.group(2) or ""}"',t); t=re.sub(r"'((?:realisations|methode|questions|contact))\.html",r"'/\1",t); t=re.sub(r'(?<![\w/.-])(k/[\w/-]+\.(?:webp|js|mp4))(?!\?)',r'\1?v='+V,t); t=t.replace('</title>','</title>\n<script>window.AUBE_V="'+V+'"</script>',1); open(d,'w',encoding='utf-8').write(t)
         else: shutil.copy(s,d)
         n+=1
 json.dump({"cleanUrls":True,"trailingSlash":False,"headers":[{"source":"/(photos|tex|depth)/(.*)","headers":[{"key":"Cache-Control","value":"public, max-age=31536000, immutable"}]},{"source":"/(k|cine)/(.*)","headers":[{"key":"Cache-Control","value":"public, max-age=86400, stale-while-revalidate=2592000"}]}]},open(R+'vercel.json','w'),indent=1)
