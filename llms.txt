@@ -6,23 +6,36 @@
 - Courriel : jonathan@cuisineaube.ca
 - Site principal : https://www.cuisineaube.ca/fr/ (projets détaillés, témoignages, formulaire de soumission)
 - Heures : du lundi au vendredi de 9 h à 17 h, le samedi sur rendez-vous
-- Secteur : Grand Montréal et ses couronnes (projets livrés à Montréal, Saint-Jérôme, Saint-Calixte)
+- Secteur : Grand Montréal ; des projets ont aussi été réalisés à Saint-Jérôme et à Saint-Calixte
 
 ## Services
 - Consultation gratuite et soumission sans engagement
-- Design de cuisine et plan 3D présenté avant les travaux
-- Fabrication d'armoires (noyer, chêne clair ou blanchi, laque blanche ou graphite, coin café escamotable)
-- Rénovation clé en main : comptoirs en quartz ou pierre, dosserets, éclairage DEL intégré (au plancher, sous les armoires, dans les tiroirs), plancher
+- Design de cuisine et plan 3D, matériaux présentés sur place, détails arrêtés avant les travaux
+- Armoires (noyer, chêne, blanc, graphite, vert foncé), comptoirs et dosserets en quartz, pierre naturelle ou onyx
+- Éclairage DEL intégré au mobilier, coordination des travaux par une même équipe
 
-## Cuisines réalisées (photos sur cette page)
-- Projet Daniel — moderne, noyer foncé et blanc, îlot blanc à retombée, DEL au plancher, coin café escamotable
-- Projet Caroline — transitionnel, Saint-Jérôme, blanc et chêne clair, quartz veiné d'or, pensé pour la famille
-- Projet Olivier — contemporain, Saint-Calixte, îlot en onyx rétroéclairé, chêne massif, maison de bois rond
-- Blanc, graphite et quartz marbré — îlot en cascade, dosseret marbré jusqu'au plafond
-- Chêne blanchi et pierre dorée — comptoir en cascade, cellier à vin encastré
-- Blanc et chêne sous un plafond cathédrale — niche en arche pour le coin café, vitrines éclairées
-- Blanc et quartz noir veiné — armoires blanches jusqu'au plafond, îlot noir à veines blanches
-- Noyer clair et plancher ardoise — DEL sous les armoires et au ras du plancher
+## Pages
+- [Accueil](https://cuisine-aube-3d.vercel.app/) : une cuisine passe du plan à la 3D puis s'allume, au défilement
+- [Les 3D](https://cuisine-aube-3d.vercel.app/3d) : huit cuisines modélisées dans Blender par Cherry Tech & Design
+  - [Arche](https://cuisine-aube-3d.vercel.app/3d-arche) : Blanc à cadre et îlot de chêne. Une niche en arche s'éclaire derrière un îlot de chêne de près de quatre mètres, sous les poutres. Inspirée de la cuisine réalisée « Blanc et chêne sous un plafond cathédrale ».
+  - [Noyer](https://cuisine-aube-3d.vercel.app/3d-noyer) : Noyer et laiton. Façades de noyer à poignées de laiton, îlot de quartz à retombée et coin café derrière ses portes. Inspirée de la cuisine réalisée « Projet Daniel ».
+  - [Onyx](https://cuisine-aube-3d.vercel.app/3d-onyx) : Îlot en onyx rétroéclairé. La pierre s'allume de l'intérieur : le plateau et les deux retombées éclairent la pièce à eux seuls. Inspirée de la cuisine réalisée « Projet Olivier ».
+  - [Quartz](https://cuisine-aube-3d.vercel.app/3d-quartz) : Blanc et quartz noir veiné. Armoires blanches sans poignées, quartz noir à grandes veines sur l'îlot, le comptoir et le dosseret. Inspirée de la cuisine réalisée « Blanc et quartz noir veiné ».
+  - [Forêt](https://cuisine-aube-3d.vercel.app/3d-foret) : Vert forêt et marbre noir. Colonnes vert forêt, hauts grège, métro noir et un îlot arrondi qui se termine en tablettes. Inspirée de la cuisine réalisée « Vert forêt et marbre noir ».
+  - [Ligne](https://cuisine-aube-3d.vercel.app/3d-ligne) : Noyer en ligne, sans poignées. Un seul mur, du noyer à fil vertical, un îlot à deux retombées et un coin café qui reste allumé.
+  - [Chêne](https://cuisine-aube-3d.vercel.app/3d-chene) : Chêne et pierre dorée. Un mur de chêne, un coin café à portes escamotables et une péninsule de pierre qui descend au sol. Inspirée de la cuisine réalisée « Chêne et pierre dorée ».
+  - [Clair](https://cuisine-aube-3d.vercel.app/3d-clair) : Chêne clair et quartz blanc. Hauts blancs, bas en chêne clair, quartz blanc et une péninsule en cascade tournée vers la pièce. Inspirée de la cuisine réalisée « Projet Caroline ».
+- [Réalisations](https://cuisine-aube-3d.vercel.app/realisations) : photos de huit cuisines réalisées
+  - Projet Daniel (Moderne) : Armoires en noyer foncé, hauts blancs sans poignées, îlot blanc à retombée et tabourets noirs. DEL au ras du plancher et sous les armoires, suspension linéaire, coin café derrière ses portes escamotables.
+  - Projet Caroline (Transitionnel, Saint-Jérôme) : Armoires hautes blanches sans poignées, bas en chêne clair à longues poignées, comptoir et dosseret en quartz blanc veiné d'or, DEL sous les armoires, étagère ouverte en chêne. Un aménagement pensé pour la famille.
+  - Projet Olivier (Contemporain, Saint-Calixte) : Îlot en onyx rétroéclairé qui descend en cascade jusqu'au sol, tiroirs en chêne massif à poignées noires, luminaires suspendus en cage, dans une maison de bois rond.
+  - Chêne et pierre dorée (Moderne) : Bas en chêne sans poignées, hauts blanc cassé, comptoir et dosseret en pierre beige à veines dorées, étagères ouvertes, coin café en niche et cellier à vin encastré sous le comptoir en cascade.
+  - Blanc et chêne sous un plafond cathédrale (Classique revisité) : Armoires blanches à cadre, grand îlot en chêne clair avec comptoir en cascade, hotte habillée de chêne, niche en arche, vitrines éclairées et cellier, sous des poutres de bois.
+  - Blanc et quartz noir veiné (Contemporain) : Armoires blanches sans poignées jusqu'au plafond, comptoir, dosseret et îlot en quartz noir à grandes veines blanches, suspensions bleu-gris au-dessus de l'îlot.
+  - Blanc, graphite et quartz marbré (Moderne) : Hauts blancs lustrés, bas et colonne gris graphite, îlot en quartz blanc veiné posé en cascade, dosseret assorti jusqu'au plafond, réfrigérateur en inox à écran intégré.
+  - Noyer clair et plancher ardoise (Moderne) : Hauts blancs à poignées fines, bas et colonne en noyer clair, comptoir et dosseret en quartz blanc veiné, DEL continue sous les armoires et au ras du plancher, carreaux de céramique ardoise.
+- [Méthode](https://cuisine-aube-3d.vercel.app/methode) : consultation gratuite, design et planification, réalisation
+- [Questions](https://cuisine-aube-3d.vercel.app/questions) : secteur, déroulement, plan 3D, matériaux, DEL, coût, rendez-vous
+- [Contact](https://cuisine-aube-3d.vercel.app/contact)
 
-## Cette page
-- https://cuisine-aube-3d.vercel.app/ : visite 3D au défilement (du plan à la cuisine qui s'allume), photos des 8 cuisines, méthode en trois étapes, questions fréquentes, contact. La scène 3D est un modèle inspiré du projet Daniel ; seules les photos montrent les vraies cuisines.
+Les cuisines 3D sont des modèles ; seules les photos de la page Réalisations montrent les vraies cuisines.
