@@ -41,7 +41,7 @@ from PIL import Image
 zi=(np.clip(iz,0,1)*255+.5).astype(np.uint8); Image.fromarray(np.repeat(zi[:,:,None],3,2)).save(OUT+'/z.webp','WEBP',lossless=True,quality=70,method=5)
 Image.fromarray(np.repeat(zi[:,x0:x0+mw,None],3,2)).save(OUT+'/zm.webp','WEBP',lossless=True,quality=70,method=5)
 for i,g in enumerate(G):
-    a=np.maximum(L[g],0); R=float(np.clip(np.percentile(a,99.7)*1.15,.25,9.0)); e=(np.clip(a/R,0,1)**(1/2.2)*255+.5).astype(np.uint8)[:,:,::-1].copy()
+    a=np.maximum(L[g],0); R=float(np.clip(np.percentile(a,99.7)*1.15,.25,9.0)); e=(np.sqrt(np.clip(a/R,0,1))*255+.5).astype(np.uint8)[:,:,::-1].copy()
     if cab: cg=[round(float(v),5) for v in a[core>0].mean(0)] if (core>0).any() else [0,0,0]; e=cv2.inpaint(e,cm,4,cv2.INPAINT_TELEA)
     webp(f'g{i}.webp',e,91); webp(f'g{i}m.webp',e[:,x0:x0+mw],88)
     info['groups'].append({'id':g,'r':round(R,3),'mean':round(float(a.mean()),4),**({'cg':cg} if cab else {})})

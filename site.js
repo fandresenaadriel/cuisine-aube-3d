@@ -114,6 +114,11 @@ if (burger) { menu.inert = true; if (!REDUCED) $$('a[data-l]', menu).forEach((a)
 const pt = $('.pt'), ptL = pt && $('span', pt), KEY = 'aube-pt';
 const ss = { get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
 A.ss = ss;
+/* a slower graphics card gets fewer pixels while things move, and the full picture as soon as they rest */
+A.Pace = class {
+  constructor(key) { this.key = 'aube-q-' + key; this.q = clamp(parseFloat(ss.get(this.key)) || 1, 0.6, 1); this.e = 0.0167; this.n = 0; }
+  tick(raw) { if (!(raw > 0) || raw > 0.12) return; this.e += (raw - this.e) * 0.12; if (++this.n > 9 && this.e > 0.0212 && this.q > 0.6) { this.q = Math.max(0.6, this.q * 0.86); this.n = 0; this.e = 0.0167; ss.set(this.key, this.q.toFixed(3)); } }
+};
 function open() { if (!R.classList.contains('pt-shut')) return; R.classList.add('pt-open'); R.classList.remove('pt-shut'); setTimeout(() => R.classList.remove('pt-open'), 1150); }
 A.leave = (href, label) => { if (REDUCED || !pt) { location.href = href; return; } ptL.textContent = label || ''; ss.set(KEY, label || '1'); R.classList.add('pt-close'); setTimeout(() => { location.href = href; }, 680); setTimeout(() => R.classList.remove('pt-close'), 4200); };
 D.addEventListener('click', (e) => {
@@ -153,7 +158,7 @@ $$('.pair').forEach((p) => { const set = (e) => { const r = p.getBoundingClientR
 $$('.vid').forEach((v) => { const m = $('video', v), b = $('button', v); if (!b) return; b.addEventListener('click', () => { v.classList.add('on'); m.controls = true; $$('.vid video').forEach((o) => { if (o !== m) o.pause(); }); m.play().catch(() => {}); }); });
 
 /* ---------- start ---------- */
-const start = () => { R.classList.add('fx-ready'); prep(); stagger(); const go = () => { watch(); ask(); }; if (R.classList.contains('pt-shut')) { const f = D.fonts && D.fonts.ready ? Promise.race([D.fonts.ready, new Promise((r) => setTimeout(r, 900))]) : Promise.resolve(); f.then(() => { requestAnimationFrame(() => { open(); setTimeout(go, 380); A.opened = performance.now(); (A.onOpen || []).forEach((fn) => fn()); }); }); } else { go(); A.opened = performance.now(); (A.onOpen || []).forEach((fn) => fn()); } };
+const start = () => { R.classList.add('fx-ready'); prep(); stagger(); const go = () => { watch(); ask(); }; if (R.classList.contains('pt-shut')) { const f = D.fonts && D.fonts.ready ? Promise.race([D.fonts.ready, new Promise((r) => setTimeout(r, 900))]) : Promise.resolve(); let done = false; const show = () => { if (done) return; done = true; open(); setTimeout(go, 380); A.opened = performance.now(); (A.onOpen || []).forEach((fn) => fn()); }; f.then(() => { requestAnimationFrame(show); setTimeout(show, 180); /* a tab in the background gets no frames: the page opens anyway */ }); } else { go(); A.opened = performance.now(); (A.onOpen || []).forEach((fn) => fn()); } };
 A.whenOpen = (fn) => { if (A.opened) fn(); else (A.onOpen = A.onOpen || []).push(fn); };
 if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 /* a bookmark or a link to a section still lands in the right place once everything has its size */

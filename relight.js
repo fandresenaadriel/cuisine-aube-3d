@@ -4,13 +4,7 @@
 'use strict';
 const A = window.Aube, K = window.AUBE_K; if (!A || !K) return;
 const { clamp, lerp, ease, lin, REDUCED, $, $$ } = A;
-const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-const FS = `precision highp float;varying vec2 v;
-uniform sampler2D uG0,uG1,uG2,uG3,uG4,uZ,uT;uniform vec3 uW0,uW1,uW2,uW3,uW4;
-uniform vec2 uTan,uOff,uFull,uM;uniform vec3 uCam;uniform vec2 uNF;uniform float uPx,uZt,uExp,uTime,uTA,uSeed;uniform vec4 uTR;uniform vec3 uTC,uCC;uniform float uCon,uSat;uniform vec3 uCa[4],uCb[4];uniform vec4 uCr;
-float dz(vec2 u){float i=texture2D(uZ,vec2((u.x-uM.x)/uM.y,u.y)).r;return 1./mix(1./uNF.y,1./uNF.x,i);}
-vec3 g(sampler2D t,vec2 u,vec3 w){return pow(texture2D(t,u).rgb,vec3(2.2))*w;}
-vec3 agx(vec3 c){
+const AGX = `vec3 agx(vec3 c){
   c=mat3(.6274,.0691,.0164,.3293,.9195,.0880,.0433,.0113,.8956)*c;
   c=mat3(.856627153315983,.137318972929847,.11189821299995,.0951212405381588,.761241990602591,.0767994186031903,.0482516061458583,.101439036467562,.811302368396859)*c;
   c=clamp((log2(max(c,1e-10))+12.47393)/16.500009,0.,1.);
@@ -20,7 +14,16 @@ vec3 agx(vec3 c){
   c=pow(max(c,0.),vec3(2.2));
   c=clamp(mat3(1.6605,-.1246,-.0182,-.5876,1.1329,-.1006,-.0728,-.0083,1.1187)*c,0.,1.);
   return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
-float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+`;
+/* the colour of the hanging cables is the same everywhere: worked out once per corner, not once per pixel */
+const VS = `precision highp float;attribute vec2 p;varying vec2 v;varying vec3 vC;uniform vec3 uCC;uniform float uExp,uCon,uSat;
+${AGX}void main(){v=p*.5+.5;vC=agx(uCC*uExp);gl_Position=vec4(p,0.,1.);}`;
+const FS = `precision highp float;varying vec2 v;varying vec3 vC;
+uniform sampler2D uG0,uG1,uG2,uG3,uG4,uZ,uT;uniform vec3 uW0,uW1,uW2,uW3,uW4;
+uniform vec2 uTan,uOff,uFull,uM;uniform vec3 uCam;uniform vec2 uNF;uniform float uPx,uZt,uExp,uTime,uTA,uSeed;uniform vec4 uTR;uniform vec3 uTC;uniform float uCon,uSat;uniform vec3 uCa[4],uCb[4];uniform vec4 uCr;
+float dz(vec2 u){float i=texture2D(uZ,vec2((u.x-uM.x)/uM.y,u.y)).r;return 1./mix(1./uNF.y,1./uNF.x,i);}
+vec3 g(sampler2D t,vec2 u,vec3 w){vec3 c=texture2D(t,u).rgb;return c*c*w;}
+${AGX}float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 /* a letter being switched on: a first flash, a gap, a second flash, then steady */
 float fl(float t){float a=smoothstep(0.,.05,t)*.7;a*=1.-.85*smoothstep(.07,.09,t)*(1.-smoothstep(.17,.2,t));a*=1.-.6*smoothstep(.26,.28,t)*(1.-smoothstep(.33,.36,t));return max(a,smoothstep(.36,.62,t));}
 vec2 pj(vec3 P){return .5+P.xy/P.z/uFull*.5;}
@@ -45,8 +48,7 @@ void main(){
     if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 k=texture2D(uT,vec2(q.x,1.-q.y)); float n=floor(k.g*255./12.+.5); float vis=smoothstep(uZt-.05,uZt+.05,z);
       float b=fl(uTime-n*.105-hs(vec2(n,uSeed))*.09); c=mix(c,mix(vec3(.62,.58,.52),uTC,b),k.r*vis*uTA*mix(.13,1.,b));}}
   /* hanging cables, true lines in space, in front of the letters */
-  vec3 cc=agx(uCC*uExp);
-  for(int i=0;i<4;i++){float w=uCr[i];if(w>0.){vec3 A=uCa[i]-uCam,B=uCb[i]-uCam;if(A.z>.1&&B.z>.1){vec2 a=A.xy/A.z,b=B.xy/B.z,ab=b-a;float h=clamp(dot(r-a,ab)/dot(ab,ab),0.,1.);float d=length(r-a-ab*h),px=uPx,hw=max(w/mix(A.z,B.z,h),px*.55);c=mix(c,cc,(1.-smoothstep(hw-px*.5,hw+px*.5,d))*step(mix(A.z,B.z,h),z+.05));}}}
+  for(int i=0;i<4;i++){float w=uCr[i];if(w>0.){vec3 A=uCa[i]-uCam,B=uCb[i]-uCam;if(A.z>.1&&B.z>.1){vec2 a=A.xy/A.z,b=B.xy/B.z,ab=b-a;float h=clamp(dot(r-a,ab)/dot(ab,ab),0.,1.);float d=length(r-a-ab*h),px=uPx,hw=max(w/mix(A.z,B.z,h),px*.55);c=mix(c,vC,(1.-smoothstep(hw-px*.5,hw+px*.5,d))*step(mix(A.z,B.z,h),z+.05));}}}
   c+=(hs(gl_FragCoord.xy+uTime)-.5)/255.; gl_FragColor=vec4(c,1.);}`;
 const lk = (k) => { const t = k / 100, c = [t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592), t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492), t >= 66 ? 255 : 138.5177312231 * Math.log(t - 10) - 305.0447927307].map((v) => clamp(v / 255)); return c.map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); };
 const L3 = lk(3000);
@@ -62,7 +64,7 @@ class Relight {
     this.u = new Proxy({}, { get: (o, n) => (n in o ? o[n] : (o[n] = gl.getUniformLocation(p, n))) });
     ['uG0', 'uG1', 'uG2', 'uG3', 'uG4', 'uZ', 'uT'].forEach((n, i) => gl.uniform1i(this.u[n], i));
     this.sets = {}; this.small = innerWidth / innerHeight < 0.8; gl.enable(gl.SCISSOR_TEST); this.black = this.tex(null);
-    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; }); this.pace = new A.Pace('rl');
   }
   tex(im, near) { const gl = this.gl, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, near ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!im && !im.getContext); if (im) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); return t; }
   /* the word: coverage in red, the number of the letter in green, so that each one can light up alone */
@@ -81,7 +83,7 @@ class Relight {
     }); return S.p;
   }
   free(key) { const S = this.sets[key]; if (!S || !S.ok) return; [...S.g, S.z, S.w].forEach((t) => this.gl.deleteTexture(t)); delete this.sets[key]; }
-  size() { const r = this.cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.6e6 / Math.max(1, r.width * r.height))), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d)); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; } this.W = w; this.H = h; }
+  size(q = 1) { const r = this.cv.getBoundingClientRect(), d = q * Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.6e6 / Math.max(1, r.width * r.height))), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d)); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; } this.W = w; this.H = h; }
   /* only what moves is drawn again */
   clear() { const gl = this.gl; gl.viewport(0, 0, this.W, this.H); gl.scissor(0, 0, this.W, this.H); gl.clearColor(0.02, 0.012, 0.008, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
   line(x, y, w, a) { const gl = this.gl, e = Math.max(2, Math.round(this.H * 0.0025)); gl.scissor(Math.round(x), Math.round(this.H - y - e / 2), Math.round(w), e); gl.clearColor(a, 0.87 * a, 0.69 * a, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
@@ -109,17 +111,18 @@ A.lamp = lamp;
 /* ================= hero of a kitchen: lights on when the page opens, switches under your finger ================= */
 $$('.rl[data-k]').forEach((box) => {
   const key = box.dataset.k, k = K[key], st = $('.rl-stage', box), cv = $('canvas', st); let R; try { R = new Relight(cv); } catch (e) { return; }
-  const n = k.groups.length, on = k.groups.map((g) => (g.off ? 0 : 1)), cur = k.groups.map(() => 0); let kel = 3000, kc = 3000, t0 = -1, mx = 0, my = 0, sx = 0, sy = 0, vis = true, dirty = true, p = 0, last = 0, raf = 0;
-  const kick = () => { dirty = true; if (!raf && vis) raf = requestAnimationFrame(frame); };
+  const n = k.groups.length, on = k.groups.map((g) => (g.off ? 0 : 1)), cur = k.groups.map(() => 0); let kel = 3000, kc = 3000, t0 = -1, mx = 0, my = 0, sx = 0, sy = 0, vis = true, p = 0, lp = -1, last = 0, raf = 0, rest = 0, was = false;
+  const kick = () => { if (!raf && vis) raf = requestAnimationFrame(frame); };
   function frame(now) {
-    raf = 0; const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; if (!R.sets[key].ok || t0 < 0) return;
+    raf = 0; const rw = (now - last) / 1000, dt = Math.min(0.05, rw || 0.016); last = now; if (!R.sets[key].ok || t0 < 0) return;
     const t = REDUCED ? 99 : (now - t0) / 1000; let mv = t < 4.6;
     sx += (mx - sx) * 0.05; sy += (my - sy) * 0.05; if (Math.abs(mx - sx) + Math.abs(my - sy) > 0.002) mv = true;
     if (Math.abs(kel - kc) > 1) { kc += (kel - kc) * Math.min(1, dt * 7); mv = true; }
     for (let i = 0; i < n; i++) { const g = k.groups[i], intro = g.id === 'jour' ? ease(lin(t, 1.9, 4.4)) : lamp(lin(t, 0.25 + i * 0.42, 1.35 + i * 0.42)), goal = on[i] * intro; const d = goal - cur[i]; if (t < 4.6) cur[i] = goal; else { cur[i] += d * Math.min(1, dt * 9); if (Math.abs(d) > 0.004) mv = true; } }
-    R.size(); R.clear(); const q = REDUCED ? 0 : ease(clamp(p));
+    const go = mv || Math.abs(p - lp) > 1e-5; lp = p; if (go && was) R.pace.tick(rw); was = go; R.size(go ? R.pace.q : 1); R.clear(); const q = REDUCED ? 0 : ease(clamp(p));
+    if (go && !mv) { clearTimeout(rest); rest = setTimeout(kick, 120); }
     const port = R.H > R.W * 1.15; R.draw(key, { rect: port ? [0, 0, R.W, Math.round(R.H * 0.6)] : undefined, w: cur, k: kc, cam: [sx * 0.055, -sy * 0.03, q * (k.dolly || 1.1)], pan: sx * 0.35, tt: t - 0.9, ta: 1 - lin(p, 0.72, 0.98), exp: 1 - 0.75 * lin(p, 0.8, 1) }); if (port) R.line(0, R.H * 0.6, R.W, lamp(lin(t, 0.2, 1.1)));
-    dirty = false; if (mv) kick();
+    if (mv || (go && R.pace.q < 1 && !rest)) kick();
   }
   R.load(key).then(() => A.whenOpen(() => { st.classList.add('gl-on'); t0 = performance.now(); last = t0; kick(); })).catch(() => {});
   A.onScroll(box, (r, vh) => { const v = clamp(-r.top / Math.max(1, r.height - vh * 0.0)); if (Math.abs(v - p) > 1e-4) { p = v; kick(); } });
@@ -134,16 +137,16 @@ $$('.rl[data-k]').forEach((box) => {
 /* ================= stack: framed cards that rise, light up and grow to the whole screen ================= */
 $$('.stack').forEach((sec) => {
   const keys = sec.dataset.keys.split(','), N = keys.length, st = $('.rl-stage', sec), cv = $('canvas', st), txt = $$('.stack-txt', sec), cur = $('.stack-n b', sec), bar = $('.stack-bar i', sec); let R; try { R = new Relight(cv); } catch (e) { return; }
-  let p = 0, sp = -1, vis = false, raf = 0, act = -1, mx = 0, sx = 0, last = 0; const kick = () => { if (!raf && vis) raf = requestAnimationFrame(frame); };
+  let p = 0, sp = -1, vis = false, raf = 0, act = -1, mx = 0, sx = 0, last = 0, was = false; const kick = () => { if (!raf && vis) raf = requestAnimationFrame(frame); };
   const need = (i) => { for (const j of [i, i + 1, i - 1]) if (keys[j]) { const f = R.load(keys[j]); if (!R.sets[keys[j]].h) { R.sets[keys[j]].h = 1; f.then(() => { st.classList.add('gl-on'); kick(); }).catch(() => {}); } } keys.forEach((q, j) => { if (Math.abs(j - i) > 2) R.free(q); }); };
   function frame(now) {
-    raf = 0; const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; let mv = false;
+    raf = 0; const rw = (now - last) / 1000, dt = Math.min(0.05, rw || 0.016); last = now; let mv = false;
     if (sp < 0 || REDUCED) sp = p; else { const d = p - sp; sp += d * (1 - Math.exp(-dt * 9)); if (Math.abs(d) > 1e-5) mv = true; else sp = p; }
     sx += (mx - sx) * 0.06; if (Math.abs(mx - sx) > 0.002) mv = true;
     const f = Math.min(N - 1e-4, sp * N), i = Math.floor(f), t = f - i; need(i);
     const ti = Math.min(N - 1, i + (t > 0.9 && i < N - 1 ? 0 : 0)), show = t > (i ? 0.42 : 0.2) && t < (i < N - 1 ? 0.97 : 2) ? ti : -1;
     if (show !== act) { act = show; txt.forEach((e, j) => { const o = j === show; e.classList.toggle('on', o); if (o) { $$('[data-wait]', e).forEach((q) => { q.classList.remove('in'); void q.offsetWidth; A.enter(q); }); } }); }
-    cur.textContent = String(i + 1).padStart(2, '0'); bar.style.setProperty('--p', sp.toFixed(4)); R.size(); R.clear();
+    cur.textContent = String(i + 1).padStart(2, '0'); bar.style.setProperty('--p', sp.toFixed(4)); if (mv && was) R.pace.tick(rw); was = mv; R.size(mv ? R.pace.q : 1); R.clear();
     const W = R.W, H = R.H, lights = (key, a) => K[key].groups.map((g, j) => (g.id === 'jour' ? ease(lin(a, 0.72, 1)) : lamp(lin(a, 0.1 + j * 0.12, 0.42 + j * 0.12))) * (g.off ? 0 : 1));
     /* the kitchen before, still full screen, dimming while the new card comes over it */
     const inn = i ? ease(lin(t, 0, 0.3)) : 1, grow = ease(lin(t, i ? 0.26 : 0.04, i ? 0.56 : 0.4));

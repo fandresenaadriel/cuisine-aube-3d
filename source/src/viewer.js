@@ -61,7 +61,7 @@ precision highp float;in float vT;uniform float uP,uA;uniform vec3 uC;out vec4 o
 class Viewer {
   constructor(sec) {
     this.sec = sec; this.run = $('.v3-run', sec); this.st = $('.v3-stage', sec); this.cv = $('canvas', sec); this.key = sec.dataset.m; this.arts = $$('.v3-ph article', sec); this.met = $('.v3-meter b', sec); this.load_ = $('.v3-load', sec);
-    this.p = 0; this.sp = -1; this.act = -1; this.led = 1; this.day = 0; this.ledC = 1; this.dayC = 0; this.kel = 3000; this.kc = 3000; this.free = false; this.vis = false; this.cap = 0; this.q = 1;
+    this.p = 0; this.sp = -1; this.act = -1; this.led = 1; this.day = 0; this.ledC = 1; this.dayC = 0; this.kel = 3000; this.kc = 3000; this.free = false; this.vis = false; this.cap = 0; this.pace = new A.Pace('v3'); this.capT = 0;
     this.orb = { a: -0.72, e: 0.42, d: 1, ta: -0.72, te: 0.42, td: 1, idle: 0 }; this.arts.forEach((x) => { const h = $('h3', x), p = $('p:not(.no)', x); A.arm(h, 'lum'); h.style.setProperty('--st', '46ms'); A.arm(p, 'rise'); p.style.setProperty('--d', '.25s'); });
   }
   async start() {
@@ -124,28 +124,28 @@ class Viewer {
   camAt(p) { const P = this.path; let i = 0; while (i < P.length - 2 && p > P[i + 1].p) i++; const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)], t = ease(lin(p, b.p, c.p)) * 0.4 + lin(p, b.p, c.p) * 0.6; return { e: i >= P.length - 3 ? mix3(b.e, c.e, t) : cat(a.e, b.e, c.e, d.e, t), t: mix3(b.t, c.t, t), f: lerp(b.f, c.f, t) }; }
   kick() { if (!this.raf && this.vis) this.raf = requestAnimationFrame((n) => this.frame(n)); }
   frame(now) {
-    this.raf = 0; if (!this.ready) return; const dt = Math.min(0.06, (now - (this.last || now)) / 1000 || 0.016); this.last = now; const gl = this.gl, M = this.M; let mv = false;
+    this.raf = 0; if (!this.ready) return; const rw = (now - (this.last || now)) / 1000, dt = Math.min(0.06, rw || 0.016); this.last = now; const gl = this.gl, M = this.M; let mv = false;
     if (this.sp < 0 || REDUCED) this.sp = this.p; const d = this.p - this.sp; this.sp += d * (1 - Math.exp(-dt * 7)); if (Math.abs(d) > 5e-5) mv = true; else this.sp = this.p; const p = clamp(this.sp / 0.9), free = this.sp > 0.915;
     if (free !== this.free) { this.free = free; this.st.classList.toggle('free', free); this.orb.idle = now + 900; if (free) { this.fromCam = this.camAt(1); this.fk = 0; this.preset(0, true); } }
     let i = -1; PH[this.key].forEach((q, j) => { if (p >= q) i = j; }); if (i !== this.act) { this.act = i; this.arts.forEach((x, j) => { const on = j === i; x.classList.toggle('on', on); if (on) $$('[data-fx]', x).forEach((q) => A.replay(q)); }); }
-    if (p !== this.pp) { this.pp = p; this.n = this.pieces(p); this.met.textContent = Math.round(this.n / this.moving * (+this.sec.dataset.n || this.moving)); this.cap = 0; }
+    if (p !== this.pp) { this.pp = p; this.n = this.pieces(p); this.met.textContent = Math.round(this.n / this.moving * (+this.sec.dataset.n || this.moving)); /* reflections: every frame, or ten times a second on a slow card */ if (this.pace.q === 1 || now - this.capT > 100) this.cap = 0; else this.owe = 1; }
     /* light: by day while it is being built, then night falls and the strips come on one after the other */
     const nt = ease(lin(p, 0.8, 0.88)), lp = lin(p, 0.835, 0.915), on = this.led ? A.lamp(lp) : 0, dy = this.free || p >= 0.999 ? this.day : 0; this.ledC += (on - this.ledC) * (this.free ? Math.min(1, dt * 9) : 1); this.dayC += (dy - this.dayC) * Math.min(1, dt * 5); this.kc += (this.kel - this.kc) * Math.min(1, dt * 7); if (Math.abs(on - this.ledC) > 0.004 || Math.abs(dy - this.dayC) > 0.004 || Math.abs(this.kc - this.kel) > 2) { mv = true; this.cap = 0; }
     const X = LOOK[this.key], night = nt * (1 - this.dayC), L = { day: lerp(X.d, X.n, night), led: X.l * this.ledC * (1 - 0.6 * this.dayC), ledv: this.ledC, bake: ease(lin(p, 0.66, 0.82)), exp: lerp(X.xd, X.xn, nt * (1 - this.dayC)), sky: lerp(1, 0.1, night), sun: X.s, win: lerp(1.1, 0.012, night), tint: A.tint(this.kc) };
-    this.size(); const W = this.W, H = this.H, small = W / H < 0.85; let cam = this.camAt(p);
+    if (this.owe && !mv) { this.cap = 0; this.owe = 0; } this.size(mv || this.mv0 ? this.pace.q : 1); const W = this.W, H = this.H, small = W / H < 0.85; let cam = this.camAt(p);
     if (this.free) { const o = this.orb; if (now > o.idle && !REDUCED && o.auto) { o.ta = o.b0 + Math.sin((now - o.idle) * 0.00024) * o.sw; mv = true; } o.a += (o.ta - o.a) * Math.min(1, dt * 7); o.e += (o.te - o.e) * Math.min(1, dt * 7); o.d += (o.td - o.d) * Math.min(1, dt * 5); if (Math.abs(o.ta - o.a) + Math.abs(o.te - o.e) + Math.abs(o.td - o.d) > 5e-4) mv = true; const R = this.S * 1.62 * o.d, c = this.C, t = o.tg || c, oc = { e: [t[0] - Math.sin(o.a) * Math.cos(o.e) * R, t[1] - Math.cos(o.a) * Math.cos(o.e) * R, t[2] + Math.sin(o.e) * R], t, f: o.f || 34 }; this.fk = Math.min(1, this.fk + dt / 1.7); if (this.fk < 1) mv = true; const k = ease(this.fk), f = this.fromCam; cam = { e: mix3(f.e, oc.e, k), t: mix3(f.t, oc.t, k), f: lerp(f.f, oc.f, k) }; this.lastCam = cam; }
     /* seen from outside, the ceiling and its beams step aside */
     const F = M.floor, ins = cam.e[2] < 2.7 && cam.e[0] > F[0] - 1.2 && cam.e[0] < F[2] + 1.2 && cam.e[1] > F[1] - 1.9 && cam.e[1] < F[3] + 0.5; if (ins !== this.ins) { this.ins = ins; this.pieces(p); }
-    if (this.cap === 0) { const k = this.ins; this.ins = this.prb = true; if (!this.nr) this.near(); this.pieces(p); this.probe(L); this.ins = k; this.prb = false; this.pieces(p); this.cap = 1; }
+    if (this.cap === 0) { const k = this.ins; this.ins = this.prb = true; if (!this.nr) this.near(); this.pieces(p); this.probe(L); this.ins = k; this.prb = false; this.pieces(p); this.cap = 1; this.capT = now; }
     /* on a wide screen the room sits to the right of the captions, on a phone above them */
     const asp = W / H, fv = small ? 2 * Math.atan(Math.tan(cam.f * Math.PI / 360) * (asp < 0.62 ? 1.5 : 1.2)) : cam.f * Math.PI / 180, sh = this.free ? 1 - ease(this.fk) : 1, inn = lin(p, 0.72, 0.84), P = persp(fv, asp, 0.08, 60); if (!small) P[8] = -0.2 * sh * (1 - inn * 0.65); else P[9] = -0.24 * sh * (1 - inn * 0.2);
     const vp = mul(P, viewM(cam.e, cam.t, cam.e[2] - cam.t[2] > 3 * Math.hypot(cam.e[0] - cam.t[0], cam.e[1] - cam.t[1]) ? [0, 1, 0] : [0, 0, 1])); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0.043, 0.031, 0.02, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); this.scene(vp, cam.e, L, false);
     const la = 1 - lin(p, 0.3, 0.48); if (la > 0) { const { p: q, u } = this.lprog; gl.useProgram(q); gl.bindVertexArray(this.lv); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform1f(u.uP, lin(p, 0, 0.13) * 1.05); gl.uniform1f(u.uA, la); gl.uniform3f(u.uC, 0.42, 0.29, 0.13); gl.drawArrays(gl.LINES, 0, this.ln); gl.disable(gl.BLEND); gl.bindVertexArray(null); }
-    /* slower machine: fewer pixels, never fewer pieces */
-    if (mv && dt > 0.045) { this.slow = (this.slow || 0) + 1; if (this.slow > 14 && this.q > 0.55) { this.q *= 0.82; this.slow = 0; } } else this.slow = Math.max(0, (this.slow || 0) - 1);
-    if (mv || (this.free && this.orb.auto && !REDUCED)) this.kick();
+    /* slower machine: fewer pixels while it moves, never fewer pieces; full definition at rest */
+    if (mv && this.mv0) this.pace.tick(rw); const back = !mv && this.mv0; this.mv0 = mv;
+    if (mv || back || (this.free && this.orb.auto && !REDUCED)) this.kick();
   }
-  size() { const r = this.st.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.9e6 / Math.max(1, r.width * r.height))) * this.q, w = Math.round(r.width * d), h = Math.round(r.height * d); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; } this.W = w; this.H = h; }
+  size(q = 1) { const r = this.st.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.9e6 / Math.max(1, r.width * r.height))) * q, w = Math.round(r.width * d), h = Math.round(r.height * d); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; } this.W = w; this.H = h; }
   preset(i, first) {
     const o = this.orb, c = this.C; o.auto = i === 0; if (!first) this.fromCam = this.lastCam; this.fk = 0; const c0 = CAMS[this.key]; o.f = 34; o.tg = [c[0], c[1], 0.9];
     const O = LOOK[this.key].o || [-0.72, 0.42]; if (i === 0) { o.ta = O[0]; o.te = O[1]; o.td = 1; } else if (i === 1) { o.ta = 0; o.te = 0.1; o.td = 0.98; } else if (i === 2) { const v = sub(c0.p, c0.t), l = Math.hypot(...v); o.tg = [...c0.t]; o.td = l / (this.S * 1.62); o.ta = Math.atan2(-v[0], -v[1]); o.te = Math.asin(v[2] / l); o.f = c0.f + 3; } else { o.ta = 0; o.te = 1.45; o.td = 1.12; o.tg = [c[0], c[1], 0]; }
