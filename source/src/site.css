@@ -637,3 +637,16 @@ footer .word { font-family: var(--f-display); font-size: clamp(60px, 17.6vw, 340
 }
 
 @media (max-width: 720px) { .nums.steps3 { grid-template-columns: minmax(0, 1fr); } .steps3 li > div { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); align-items: baseline; } .steps3 li > div > p { grid-column: 2; } }
+
+/* film titles: the pitch of the lines follows the size of the letters, whatever the shape of the window */
+.ch:not(.ch0) h2 .line:nth-child(1) { top: 22%; }
+.ch:not(.ch0) h2 .line:nth-child(2) { top: calc(22% + var(--big) * 1.09); }
+.ch:not(.ch0) h2 .line:nth-child(3) { top: calc(22% + var(--big) * 2.18); }
+.ch .cta { display: flex; gap: 14px; }
+.ch .cta > .w { display: block; }
+@media (max-width: 760px) {
+  .ch:not(.ch0) h2 .line:nth-child(1) { top: 18%; }
+  .ch:not(.ch0) h2 .line:nth-child(2) { top: calc(18% + var(--big) * 1.1); }
+  .ch:not(.ch0) h2 .line:nth-child(3) { top: calc(18% + var(--big) * 2.2); }
+}
+@media (max-width: 760px) { #ch5 .note { top: 69%; } #ch5 .cta { top: 83%; } }
