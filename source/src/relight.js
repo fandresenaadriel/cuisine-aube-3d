@@ -36,7 +36,7 @@ void main(){
     /* walk along the ray from the nearest thing to the farthest: whatever stands in front always wins.
        Written flat, without tests or early exits: on small graphics cards that is three times faster. h: found, b: slipping behind something thin */
     float i0=1./max(uNF.x*.98-uCam.z,.12),i1=1./(uNF.y*1.02-uCam.z),ps=1./i0,dp=0.,h=0.,b=0.,lo=ps,hi=1./i1,far=0.;
-    for(int i=0;i<48;i++){float s=1./mix(i0,i1,float(i)/47.),d=dz(pj(vec3(uCam.xy+r*s,uCam.z+s))),e=d-uCam.z-s,ng=step(e,0.),jp=step(.24,dp-d)*step((s-ps)*1.25,-e),hn=ng*(1.-b)*(1.-jp)*(1.-h);
+    for(int i=0;i<36;i++){float s=1./mix(i0,i1,float(i)/35.),d=dz(pj(vec3(uCam.xy+r*s,uCam.z+s))),e=d-uCam.z-s,ng=step(e,0.),jp=step(.24,dp-d)*step((s-ps)*1.25,-e),hn=ng*(1.-b)*(1.-jp)*(1.-h);
       lo=mix(lo,ps,hn);hi=mix(hi,s,hn);far=max(far,d*(1.-h));h+=hn;b=ng*max(b,jp);ps=s;dp=d;}
     for(int i=0;i<5;i++){float m=(lo+hi)*.5,q=step(dz(pj(vec3(uCam.xy+r*m,uCam.z+m)))-uCam.z-m,0.);hi=mix(hi,m,q);lo=mix(m,lo,q);}
     vec3 P=vec3(uCam.xy+r*hi,uCam.z+hi); u=pj(P); z=P.z;
