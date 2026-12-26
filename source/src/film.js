@@ -166,7 +166,7 @@ function measure() {
   const r = film.getBoundingClientRect();
   if (FORCED === null) qTarget = clamp01(-r.top / Math.max(1, range));
   header.classList.toggle('solid', r.bottom < innerHeight * 0.6);
-  rail.classList.toggle('off', r.bottom < innerHeight * 0.75 || qTarget < 0.012);
+  rail.classList.toggle('off', r.bottom < innerHeight * 0.985 || qTarget < 0.012);
 }
 addEventListener('scroll', measure, { passive: true });
 addEventListener('resize', () => { measure(); if (kitchen) kitchen.resize(); });
