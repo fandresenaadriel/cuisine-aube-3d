@@ -29,19 +29,21 @@ ${AGX}float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453)
 /* a letter being switched on: a first flash, a gap, a second flash, then steady */
 float fl(float t){float a=smoothstep(0.,.05,t)*.7;a*=1.-.85*smoothstep(.07,.09,t)*(1.-smoothstep(.17,.2,t));a*=1.-.6*smoothstep(.26,.28,t)*(1.-smoothstep(.33,.36,t));return max(a,smoothstep(.36,.62,t));}
 vec2 pj(vec3 P){return .5+P.xy/P.z/uFull*.5;}
+vec4 dz4(vec2 r,vec4 S){return vec4(dz(pj(vec3(uCam.xy+r*S.x,uCam.z+S.x))),dz(pj(vec3(uCam.xy+r*S.y,uCam.z+S.y))),dz(pj(vec3(uCam.xy+r*S.z,uCam.z+S.z))),dz(pj(vec3(uCam.xy+r*S.w,uCam.z+S.w))));}
+/* one step; a sudden jump toward us means the ray slips behind something thin: let it pass */
+#define ST(a,b,c) if(!hit){far=max(far,b);if(c<0.){if(!behind){if(!first&&dp-b>.24&&-c>(a-ps)*1.25)behind=true;else{hit=true;s=a;}}}else behind=false;first=false;if(!hit){ps=a;dp=b;}}
 void main(){
   vec2 r=(v*2.-1.)*uTan+uOff; vec2 u=.5+r/uFull*.5; float z;
   if(dot(uCam,uCam)<1e-7)z=dz(u);
   else{
-    /* walk along the ray from the nearest thing to the farthest: whatever stands in front always wins */
-    float i0=1./max(uNF.x*.98-uCam.z,.12),i1=1./(uNF.y*1.02-uCam.z),s=0.,ps=1./i0,dp=0.; bool hit=false,behind=false; float far=0.;
-    for(int i=0;i<64;i++){s=1./mix(i0,i1,float(i)/63.); vec3 P=vec3(uCam.xy+r*s,uCam.z+s); float d=dz(pj(P)),e=d-P.z; far=max(far,d);
-      /* a sudden step toward us means the ray slips behind something thin: let it pass */
-      if(e<0.){if(!behind){if(i>0&&dp-d>.24&&-e>(s-ps)*1.25)behind=true;else{hit=true;break;}}} else behind=false; ps=s;dp=d;}
-    if(hit){float lo=ps,hi=s; for(int i=0;i<5;i++){float m=(lo+hi)*.5; vec3 P=vec3(uCam.xy+r*m,uCam.z+m); if(dz(pj(P))-P.z<0.)hi=m;else lo=m;} s=hi; vec3 P=vec3(uCam.xy+r*s,uCam.z+s); u=pj(P); z=P.z;}
+    /* walk along the ray from the nearest thing to the farthest: whatever stands in front always wins. Four depths are read at once: the card does not wait for one before asking for the next */
+    float i0=1./max(uNF.x*.98-uCam.z,.12),i1=1./(uNF.y*1.02-uCam.z),s=0.,ps=1./i0,dp=0.,far=0.; bool hit=false,behind=false,first=true;
+    for(int i=0;i<16;i++){vec4 S=1./mix(vec4(i0),vec4(i1),(float(i)*4.+vec4(0.,1.,2.,3.))/63.),D=dz4(r,S),E=D-uCam.z-S;
+      ST(S.x,D.x,E.x) ST(S.y,D.y,E.y) ST(S.z,D.z,E.z) ST(S.w,D.w,E.w) if(hit)break;}
+    if(hit){float lo=ps,hi=s; for(int i=0;i<2;i++){vec4 S=lo+(hi-lo)*vec4(.2,.4,.6,.8),E=dz4(r,S)-uCam.z-S; if(E.x<0.)hi=S.x;else if(E.y<0.){lo=S.x;hi=S.y;}else if(E.z<0.){lo=S.y;hi=S.z;}else if(E.w<0.){lo=S.z;hi=S.w;}else lo=S.w;} s=hi; vec3 P=vec3(uCam.xy+r*s,uCam.z+s); u=pj(P); z=P.z;}
     else{ /* what the lamp or the stool was hiding: mirror the wall that shows right beside it */
       u=pj(vec3(uCam.xy+r*(far-uCam.z),far)); vec2 dr=(uCam.xy-r*uCam.z)/uFull; dr*=.0021/max(length(dr),1e-5); float n=0.,m=far*.84;
-      for(int i=0;i<34;i++){if(dz(u)>m)break;u+=dr;n+=1.;} vec2 w=u+dr*(n+1.); if(dz(w)>m)u=w; else u+=dr*1.5; z=dz(u);}
+      for(int i=0;i<9;i++){vec4 D=vec4(dz(u),dz(u+dr),dz(u+dr*2.),dz(u+dr*3.)); float k=D.x>m?0.:D.y>m?1.:D.z>m?2.:D.w>m?3.:4.; u+=dr*k;n+=k; if(k<4.)break;} vec2 w=u+dr*(n+1.); if(dz(w)>m)u=w; else u+=dr*1.5; z=dz(u);}
   }
   vec2 t=vec2((u.x-uM.x)/uM.y,u.y);
   vec3 c=g(uG0,t,uW0)+g(uG1,t,uW1)+g(uG2,t,uW2)+g(uG3,t,uW3)+g(uG4,t,uW4);
