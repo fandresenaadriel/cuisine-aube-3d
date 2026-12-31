@@ -22,7 +22,7 @@ ${AGX}void main(){v=p*.5+.5;vC=agx(uCC*uExp);gl_Position=vec4(p,0.,1.);}`;
 const HEAD = (v2, lod) => v2 ? ['#version 300 es\n#define attribute in\n#define varying out\n', '#version 300 es\nprecision highp float;\nprecision highp sampler2D;\n#define varying in\n#define TX(s,u) textureLod(s,u,0.)\nout vec4 oC;\n#define FRAG oC\n'] : ['', (lod ? '#extension GL_EXT_shader_texture_lod : enable\n#define TX(s,u) texture2DLodEXT(s,u,0.)\n' : '#define TX(s,u) texture2D(s,u)\n') + 'precision highp float;\n#define FRAG gl_FragColor\n'];
 const FS = `varying vec2 v;varying vec3 vC;
 uniform sampler2D uG0,uG1,uG2,uG3,uG4,uZ,uT;uniform vec3 uW0,uW1,uW2,uW3,uW4;
-uniform vec2 uTan,uOff,uFull,uM;uniform vec3 uCam;uniform vec2 uNF;uniform float uPx,uZt,uExp,uTime,uTA,uSeed;uniform vec4 uTR;uniform vec3 uTC;uniform float uCon,uSat;uniform vec3 uCa[4],uCb[4];uniform vec4 uCr;
+uniform vec2 uTan,uOff,uFull,uM;uniform vec3 uCam;uniform vec2 uNF;uniform float uPx,uZt,uExp,uTime,uTA,uSeed;uniform vec4 uTR;uniform vec3 uTC;uniform float uCon,uSat,uDim;uniform vec3 uCa[4],uCb[4];uniform vec4 uCr;
 float dz(vec2 u){float i=TX(uZ,vec2((u.x-uM.x)/uM.y,u.y)).r;return 1./mix(1./uNF.y,1./uNF.x,i);}
 vec3 g(sampler2D t,vec2 u,vec3 w){vec3 c=TX(t,u).rgb;return c*c*w;}
 ${AGX}float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -46,12 +46,14 @@ void main(){
   }
   vec2 t=vec2((u.x-uM.x)/uM.y,u.y);
   vec3 c=g(uG0,t,uW0)+g(uG1,t,uW1)+g(uG2,t,uW2)+g(uG3,t,uW3)+g(uG4,t,uW4);
-  c=agx(c*uExp);
+  c=agx(c*uExp); float la=0.;
   if(uTA>0.){float st=uZt-uCam.z; vec2 q=(uCam.xy+r*st-uTR.xy)/uTR.zw+.5;
+    /* the room dims a little behind the word, so that white letters hold on a lit wall; what stands in front of the word keeps its light */
+    c*=1.-uDim*uTA*(1.-smoothstep(.3,1.05,length((q-.5)*vec2(1.06,1.04))))*smoothstep(0.,1.4,uTime)*smoothstep(uZt-.5,uZt,z);
     if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 k=TX(uT,vec2(q.x,1.-q.y)); float n=floor(k.g*255./12.+.5); float vis=smoothstep(uZt-.05,uZt+.05,z);
-      float b=fl(uTime-n*.105-hs(vec2(n,uSeed))*.09); c=mix(c,mix(vec3(.62,.58,.52),uTC,b),k.r*vis*uTA*mix(.13,1.,b));}}
+      float b=fl(uTime-n*.105-hs(vec2(n,uSeed))*.09); la=k.r*vis*uTA*mix(.13,1.,b); c=mix(c,mix(vec3(.62,.58,.52),uTC,b),la);}}
   /* hanging cables, true lines in space, in front of the letters */
-  for(int i=0;i<4;i++){float w=uCr[i];if(w>0.){vec3 A=uCa[i]-uCam,B=uCb[i]-uCam;if(A.z>.1&&B.z>.1){vec2 a=A.xy/A.z,b=B.xy/B.z,ab=b-a;float h=clamp(dot(r-a,ab)/dot(ab,ab),0.,1.);float d=length(r-a-ab*h),px=uPx,hw=max(w/mix(A.z,B.z,h),px*.55);c=mix(c,vC,(1.-smoothstep(hw-px*.5,hw+px*.5,d))*step(mix(A.z,B.z,h),z+.05));}}}
+  for(int i=0;i<4;i++){float w=uCr[i];if(w>0.){vec3 A=uCa[i]-uCam,B=uCb[i]-uCam;if(A.z>.1&&B.z>.1){vec2 a=A.xy/A.z,b=B.xy/B.z,ab=b-a;float h=clamp(dot(r-a,ab)/dot(ab,ab),0.,1.);float d=length(r-a-ab*h),px=uPx,hw=max(w/mix(A.z,B.z,h),px*.55);c=mix(c,vC,(1.-smoothstep(hw-px*.5,hw+px*.5,d))*step(mix(A.z,B.z,h),z+.05)*(1.-la*step(uZt-uCam.z,mix(A.z,B.z,h))));}}}
   c+=(hs(gl_FragCoord.xy+uTime)-.5)/255.; FRAG=vec4(c,1.);}`;
 const lk = (k) => { const t = k / 100, c = [t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592), t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492), t >= 66 ? 255 : 138.5177312231 * Math.log(t - 10) - 305.0447927307].map((v) => clamp(v / 255)); return c.map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); };
 const L3 = lk(3000);
@@ -66,14 +68,14 @@ class Relight {
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); gl.useProgram(p); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.u = new Proxy({}, { get: (o, n) => (n in o ? o[n] : (o[n] = gl.getUniformLocation(p, n))) });
     ['uG0', 'uG1', 'uG2', 'uG3', 'uG4', 'uZ', 'uT'].forEach((n, i) => gl.uniform1i(this.u[n], i));
-    this.sets = {}; this.small = innerWidth / innerHeight < 0.8; gl.enable(gl.SCISSOR_TEST); this.black = this.tex(null);
+    this.sets = {}; this.small = innerWidth / innerHeight < 0.8; if (this.small) for (const q in K) if (K[q].dollym) K[q].dolly = K[q].dollym; gl.enable(gl.SCISSOR_TEST); this.black = this.tex(null);
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; }); this.pace = new A.Pace('rl');
   }
   tex(im, near) { const gl = this.gl, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, near ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!im && !im.getContext); if (im) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); return t; }
   /* the word: coverage in red, the number of the letter in green, so that each one can light up alone */
   word(txt) {
     const c = document.createElement('canvas'), x = c.getContext('2d'), fs = 340, f = `400 ${fs}px "Instrument Serif", Georgia, serif`; x.font = f; const ls = 0.035 * fs, W = [...txt].map((ch) => x.measureText(ch).width + ls), w = W.reduce((a, b) => a + b, 0) - ls;
-    c.width = Math.ceil(w + 60); c.height = Math.ceil(fs * 1.06); x.font = f; x.textBaseline = 'alphabetic'; x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); let px = 30; const by = fs * 0.93; x.globalCompositeOperation = 'lighter';
+    c.width = Math.ceil(w + 60); c.height = Math.ceil(fs * 1.38); /* room for the accent of an Ê and the tail of a Q */ x.font = f; x.textBaseline = 'alphabetic'; x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); let px = 30; const by = fs * 1.09; x.globalCompositeOperation = 'lighter';
     [...txt].forEach((ch, i) => { x.fillStyle = 'rgb(0,' + i * 12 + ',0)'; x.fillRect(Math.round(px - ls / 2), 0, Math.round(W[i]), c.height); x.fillStyle = '#f00'; x.fillText(ch, px, by); px += W[i]; }); return c;
   }
   load(key) {
@@ -101,8 +103,8 @@ class Relight {
     const c = o.cam || [0, 0, 0]; gl.uniform3f(u.uCam, c[0], c[1], Math.min(c[2], k.near - 0.7)); const tn = A.tint(o.k || 3000);
     for (let i = 0; i < 5; i++) { const g = k.groups[i]; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, g ? S.g[i] : this.black); const q = g ? o.w[i] * g.r * (g.w === undefined ? 1 : g.w) : 0, d = !g || g.id === 'jour'; gl.uniform3f(u['uW' + i], q * (d ? 1 : tn[0]), q * (d ? 1 : tn[1]), q * (d ? 1 : tn[2])); if (g && g.cg) for (let j = 0; j < 3; j++) cs[j] += g.cg[j] * o.w[i] * (g.w === undefined ? 1 : g.w) * (d ? 1 : tn[j]); } gl.uniform3f(u.uCC, cs[0], cs[1], cs[2]);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, S.z); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, S.w);
-    const vf = tx / FX, T = k.t, tw = Math.min(T.w, 0.9 * vf) * 2 * FX * T.z, th = tw / S.wa, tcx = vf < 0.9 ? f0 * T.z : (T.x - 0.5) * 2 * FX * T.z, tcy = (0.5 - (vf < 0.9 ? (T.ym || T.y) : T.y)) * 2 * FY * T.z;
-    gl.uniform1f(u.uZt, T.z); gl.uniform4f(u.uTR, tcx, tcy + (o.ty || 0), tw, th); gl.uniform1f(u.uTime, o.tt === undefined ? 99 : o.tt); gl.uniform1f(u.uTA, o.ta === undefined ? 1 : o.ta); gl.uniform1f(u.uSeed, k.word.length); gl.uniform3f(u.uTC, 0.98, 0.955, 0.915);
+    const vf = tx / FX, T = k.t, sl = vf < 0.9, Tz = this.small && T.zm ? T.zm : T.z, adv = Math.min(c[2], k.near - 0.7), tw = Math.min(T.w, sl ? 0.95 * vf * (1 - 0.92 * (k.dolly || 1) / Tz) : 0.9 * vf) * 2 * FX * Tz, th = tw / S.wa, tcx = this.small ? f0 * (Tz - adv) : sl ? f0 * Tz : (T.x - 0.5) * 2 * FX * Tz, tcy = (0.5 - (sl ? (T.ym || T.y) : T.y)) * 2 * FY * Tz;   /* on a phone the word keeps its margins even when the camera has moved in */
+    gl.uniform1f(u.uZt, Tz); gl.uniform1f(u.uDim, T.dm || 0.42); gl.uniform4f(u.uTR, tcx, tcy + (o.ty || 0), tw, th); gl.uniform1f(u.uTime, o.tt === undefined ? 99 : o.tt); gl.uniform1f(u.uTA, o.ta === undefined ? 1 : o.ta); gl.uniform1f(u.uSeed, k.word.length); gl.uniform3f(u.uTC, 0.98, 0.955, 0.915);
     gl.uniform1f(u.uExp, (o.exp === undefined ? 1 : o.exp) * k.exp); gl.uniform1f(u.uCon, k.con || 1.16); gl.uniform1f(u.uSat, k.sat || 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); return true;
   }
 }
@@ -133,13 +135,13 @@ $$('.rl[data-k]').forEach((box) => {
   addEventListener('resize', kick, { passive: true });
   if (matchMedia('(hover: hover)').matches) addEventListener('pointermove', (e) => { mx = (e.clientX / innerWidth - 0.5) * 2; my = (e.clientY / innerHeight - 0.5) * 2; kick(); }, { passive: true });
   $$('.sw button', box).forEach((b) => { const i = +b.dataset.i; b.addEventListener('click', () => { on[i] = on[i] ? 0 : 1; b.setAttribute('aria-pressed', String(!!on[i])); kick(); }); });
-  const rg = $('.sw input', box), out = $('.sw output', box); if (rg) rg.addEventListener('input', () => { kel = +rg.value; out.textContent = kel.toLocaleString('fr-CA') + ' K'; document.documentElement.style.setProperty('--led', A.cssK(kel)); kick(); });
+  const rg = $('.sw input', box), out = $('.sw output', box); if (rg) rg.addEventListener('input', () => { kel = +rg.value; out.textContent = A.kName(kel); document.documentElement.style.setProperty('--led', A.cssK(kel)); kick(); });
   box._rl = R;
 });
 
 /* ================= stack: framed cards that rise, light up and grow to the whole screen ================= */
 $$('.stack').forEach((sec) => {
-  const keys = sec.dataset.keys.split(','), N = keys.length, st = $('.rl-stage', sec), cv = $('canvas', st), txt = $$('.stack-txt', sec), cur = $('.stack-n b', sec), bar = $('.stack-bar i', sec); let R; try { R = new Relight(cv); } catch (e) { return; }
+  const keys = sec.dataset.keys.split(','), N = keys.length, st = $('.rl-stage', sec), cv = $('canvas', st), fb = $('.rl-fb', st), txt = $$('.stack-txt', sec), cur = $('.stack-n b', sec), bar = $('.stack-bar i', sec); let R; try { R = new Relight(cv); } catch (e) { sec.style.display = 'none'; return; }   /* without WebGL, the eight pictures above lead to the same pages */
   let p = 0, sp = -1, vis = false, raf = 0, act = -1, mx = 0, sx = 0, last = 0, was = false; const kick = () => { if (!raf && vis) raf = requestAnimationFrame(frame); };
   const need = (i) => { for (const j of [i, i + 1, i - 1]) if (keys[j]) { const f = R.load(keys[j]); if (!R.sets[keys[j]].h) { R.sets[keys[j]].h = 1; f.then(() => { st.classList.add('gl-on'); kick(); }).catch(() => {}); } } keys.forEach((q, j) => { if (Math.abs(j - i) > 2) R.free(q); }); };
   function frame(now) {
@@ -154,8 +156,10 @@ $$('.stack').forEach((sec) => {
     /* the kitchen before, still full screen, dimming while the new card comes over it */
     const inn = i ? ease(lin(t, 0, 0.3)) : 1, grow = ease(lin(t, i ? 0.26 : 0.04, i ? 0.56 : 0.4));
     if (i && t < 0.58) R.draw(keys[i - 1], { rect: H > W * 1.15 ? [0, 0, W, Math.round(H * 0.62)] : undefined, w: lights(keys[i - 1], 1), exp: 1 - 0.86 * lin(t, 0, 0.34), cam: [sx * 0.045, 0, ease(1) * (K[keys[i - 1]].dolly || 1.1) * 0.9 + t * 0.12], ta: 1 - lin(t, 0, 0.12), pan: sx * 0.3 });
-    const port = H > W * 1.15, HF = port ? 0.62 : 1, cw = lerp(port ? 0.8 : 0.6, 1, grow) * W, ch = lerp(port ? 0.36 : 0.62, HF, grow) * H, y = lerp(H * 1.02, lerp((H - ch) / 2, 0, port ? grow : 1) * (port ? 1 : 0) + (port ? 0 : (H - ch) / 2), inn), x = (W - cw) / 2, a = lin(t, i ? 0.16 : 0, i ? 0.72 : 0.6);
+    const port = H > W * 1.15, HF = port ? 0.62 : 1, cw = lerp(port ? 0.8 : 0.6, 1, grow) * W, ch = lerp(port ? 0.36 : 0.62, HF, grow) * H, y = lerp(H * 1.02, lerp((H - ch) / 2, 0, port ? grow : 1) * (port ? 1 : 0) + (port ? 0 : (H - ch) / 2), inn), x = (W - cw) / 2, a = lin(t, i ? 0.16 : -0.34, i ? 0.72 : 0.6);   /* the first kitchen is already half lit when it comes on screen */
     const ok = R.draw(keys[i], { rect: [x, y, cw, ch], w: lights(keys[i], a), cam: [sx * 0.05, 0, ease(lin(t, 0.45, 1)) * (K[keys[i]].dolly || 1.1) * 0.9], tt: lin(t, i ? 0.42 : 0.2, i ? 0.78 : 0.62) * 1.7, ta: ease(lin(t, i ? 0.3 : 0.08, i ? 0.44 : 0.2)), pan: sx * 0.3 });
+    /* a quick scroll can reach a kitchen before its lights have arrived: its picture stands in for it meanwhile */
+    const late = !ok && t > (i ? 0.2 : 0); if (late && fb.dataset.k !== keys[i]) { fb.dataset.k = keys[i]; fb.src = 'k/' + keys[i] + '/poster.webp' + VQ; } st.classList.toggle('late', late);
     if (ok && grow < 1) R.line(x, y, cw, 1); if (ok && (grow < 1 || port) && y + ch < H) R.line(x, y + ch, cw, 1);
     if (mv) kick();
   }

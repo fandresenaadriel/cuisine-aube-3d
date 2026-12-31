@@ -3,7 +3,7 @@
  "trailingSlash": false,
  "headers": [
   {
-   "source": "/(photos|tex|depth)/(.*)",
+   "source": "/(photos|tex|relief)/(.*)",
    "headers": [
     {
      "key": "Cache-Control",

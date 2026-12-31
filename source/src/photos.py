@@ -17,6 +17,6 @@ for n,b in mp.items():
     if b and b[0]>.97: sizes[m]=out(m,b[1],1700,80)
     else: shutil.copy(S+n+'.webp',D+'photos/'+m+'.webp'); sizes[m]=Image.open(S+n+'.webp').size
 sizes['vert-1']=out('vert-1',O+'vert_9a060423.jpg',2000,82)
-for k,n in dict(daniel='daniel-1',caroline='caroline-1',olivier='olivier-1',marbre='marbre-1',onyxdore='onyxdore-1',arche='arche-1',quartznoir='quartznoir-3',noyerblanc='noyerblanc-1').items():
+for k,n in dict(daniel='daniel-1',caroline='caroline-1',olivier='olivier-1',marbre='marbre-1',onyxdore='onyxdore-1',arche='cathedrale-1',quartznoir='quartznoir-3',noyerblanc='noyerblanc-2').items():
     b=mp[n]; print('cine',k,out(k,b[1],2560,80,'cine/') if b and b[0]>.97 else 'keep', os.path.getsize(D+'cine/'+k+'.webp')//1024 if b and b[0]>.97 else '')
 json.dump(sizes,open('/home/claude/work/src/photo_sizes.json','w')); print(len(sizes),sum(os.path.getsize(f) for f in glob.glob(D+'photos/*'))//1024,'k')

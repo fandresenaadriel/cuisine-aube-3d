@@ -1,10 +1,274 @@
 {
- "arche":{"text":[[0,"Le plan","La pièce fait 8,60 sur 6 mètres, avec un plafond cathédrale. Tout est tracé au sol."],[0.07,"Les réseaux","L'eau, l'évacuation et l'électricité arrivent avant les meubles."],[0.25,"Les caissons","Le mur du fond se remplit, puis l'îlot, caisson par caisson."],[0.46,"Les façades","Portes à cadre, tiroirs et appareils prennent leur place."],[0.63,"La pierre et l'arche","Comptoirs, hotte, armoires hautes, puis la niche en arche."],[0.82,"La lumière","L'arche s'allume la première. Le reste suit."]]},
- "noyer":{"text":[[0,"Le plan","Une pièce de 5,20 sur 5,60 mètres. Chaque meuble a déjà sa place au sol."],[0.07,"Les prises","L'électricité se pose avant les meubles, jusqu'au coin café."],[0.18,"Les caissons","L'îlot d'abord, puis les deux murs et la colonne du réfrigérateur."],[0.41,"Le noyer","Les façades descendent une à une, fil du bois à l'horizontale."],[0.57,"Le quartz","Comptoir, retombée, dosseret, puis les appareils et le laiton."],[0.82,"La lumière","Au sol, sous les armoires, dans le coin café : vingt mètres de DEL."]]},
- "onyx":{"text":[[0,"Le plan","La pièce, ses poutres et sa fenêtre. L'îlot sera au centre."],[0.09,"Les caissons","Les meubles bas et les colonnes se posent contre le mur."],[0.26,"Les façades","Portes, tiroirs et four, en bois nervuré."],[0.41,"Les lames","L'îlot s'habille de lames de chêne, posées une par une."],[0.52,"L'onyx","Deux retombées, un plateau : trois plaques de pierre."],[0.82,"La lumière","La pierre s'allume de l'intérieur."]]},
- "quartz":{"text":[[0,"Le plan","Une pièce carrée de 5 mètres, la fenêtre au fond, l'îlot au milieu."],[0.07,"Les réseaux","L'eau, l'évacuation et l'électricité arrivent avant les meubles."],[0.25,"Les caissons","Trois murs, une boucle : les meubles se suivent sans interruption."],[0.46,"Les façades","Tout est blanc, sans une seule poignée."],[0.63,"Le quartz noir","Comptoirs, dosseret et cascade : les veines apparaissent."],[0.82,"La lumière","Le plancher s'allume. Les meubles ne touchent plus le sol."]]},
- "foret":{"text":[[0,"Le plan","Une grande pièce ouverte, le parquet d'un côté, le marbre de l'autre."],[0.07,"Les prises et le sol","L'électricité d'abord, puis le marbre noir se déroule."],[0.25,"Les meubles bas","Caissons, tiroirs et métro noir, d'un bout à l'autre du mur."],[0.45,"Les hauts et les colonnes","Le grège monte jusqu'au plafond, le vert encadre le réfrigérateur."],[0.62,"L'îlot","Ses tablettes arrondies, puis le comptoir de quartz blanc."],[0.82,"La lumière","Un seul trait de DEL, et trois mètres de mur s'éclairent."]]},
- "ligne":{"text":[[0,"Le plan","Un seul mur, un îlot en face. 5,20 sur 4,40 mètres."],[0.07,"Les réseaux","L'eau, l'évacuation et l'électricité arrivent avant les meubles."],[0.25,"Les caissons","Du coin café au garde-manger, puis les quatre caissons de l'îlot."],[0.46,"Le noyer","Portes et tiroirs, fil vertical, aucune poignée."],[0.63,"La pierre et les hauts","Comptoir, retombées, dosseret, puis les armoires hautes."],[0.82,"La lumière","Seize mètres de DEL, du plancher aux tablettes."]]},
- "chene":{"text":[[0,"Le plan","4,80 sur 4,60 mètres : un mur de rangement, une péninsule."],[0.07,"Les réseaux","L'eau, l'évacuation et l'électricité arrivent avant les meubles."],[0.25,"Les caissons","Le grand mur se monte d'abord, puis le fond et la péninsule."],[0.46,"Le chêne","Les façades se posent, le coin café garde ses portes ouvertes."],[0.63,"La pierre dorée","Le comptoir descend jusqu'au sol. Les hauts ferment la composition."],[0.82,"La lumière","Le café s'allume dans sa niche."]]},
- "clair":{"text":[[0,"Le plan","4,80 sur 4,60 mètres, la fenêtre au-dessus de l'évier."],[0.07,"Les réseaux","L'eau, l'évacuation et l'électricité arrivent avant les meubles."],[0.25,"Les caissons","Un angle, une fenêtre, une péninsule."],[0.46,"Le chêne clair","Le bois en bas seulement : la pièce reste légère."],[0.63,"Le quartz et les hauts","Comptoir, dosseret et retombée, puis les armoires blanches."],[0.82,"La lumière","Sous les armoires, un trait continu jusqu'à l'étagère."]]}
+ "arche": {
+  "text": [
+   [
+    0,
+    "Le plan",
+    "Sous le plafond cathédrale, chaque armoire est tracée au plancher avant d'être posée."
+   ],
+   [
+    0.07,
+    "Plomberie et électricité",
+    "L'eau, les drains et l'électricité sont en place avant les armoires."
+   ],
+   [
+    0.25,
+    "Les caissons des armoires",
+    "Le mur du fond se remplit, puis l'îlot, caisson par caisson."
+   ],
+   [
+    0.46,
+    "Les portes et les tiroirs",
+    "Les portes shaker se posent, chacune avec son cadre autour d'un panneau plat, puis les appareils prennent leur place."
+   ],
+   [
+    0.63,
+    "Le quartz et l'arche",
+    "Les comptoirs de quartz et les armoires du haut se posent, puis la niche en arche prend forme."
+   ],
+   [
+    0.82,
+    "La lumière",
+    "L'arche s'allume la première, puis les suspensions et le dessous des armoires."
+   ]
+  ]
+ },
+ "noyer": {
+  "text": [
+   [
+    0,
+    "Le plan",
+    "Rien n'est encore posé, mais chaque armoire a déjà sa place au plancher."
+   ],
+   [
+    0.07,
+    "Les prises",
+    "Les prises sont en place avant les armoires, jusque dans le coin café."
+   ],
+   [
+    0.18,
+    "Les caissons des armoires",
+    "L'îlot se pose en premier, avant les caissons des trois murs et l'armoire du réfrigérateur."
+   ],
+   [
+    0.41,
+    "Le noyer",
+    "Les portes et les tiroirs se posent un à un, veines du bois à l'horizontale."
+   ],
+   [
+    0.57,
+    "Le quartz",
+    "Le quartz couvre le comptoir, le dosseret et un côté de l'îlot. Les appareils et les poignées de laiton viennent après."
+   ],
+   [
+    0.82,
+    "La lumière",
+    "Les DEL s'allument au ras du plancher, sous les armoires et dans le coin café."
+   ]
+  ]
+ },
+ "onyx": {
+  "text": [
+   [
+    0,
+    "Le plan",
+    "La pièce est encore vide, mais le tracé au plancher montre déjà où ira l'îlot."
+   ],
+   [
+    0.09,
+    "Les caissons des armoires",
+    "Les armoires du bas et les armoires pleine hauteur se posent contre le mur."
+   ],
+   [
+    0.26,
+    "Les portes et les tiroirs",
+    "Les portes et les tiroirs de bois se posent autour du four."
+   ],
+   [
+    0.41,
+    "Les lames de chêne",
+    "L'îlot s'habille de lames de chêne, posées une par une."
+   ],
+   [
+    0.52,
+    "L'onyx",
+    "L'onyx se pose en trois plaques : une sur le dessus et une de chaque côté."
+   ],
+   [
+    0.82,
+    "La lumière",
+    "La lumière placée dans l'îlot traverse les trois plaques d'onyx."
+   ]
+  ]
+ },
+ "quartz": {
+  "text": [
+   [
+    0,
+    "Le plan",
+    "La pièce est carrée et l'îlot est au milieu : on circule tout autour."
+   ],
+   [
+    0.07,
+    "Plomberie et électricité",
+    "L'eau, les drains et l'électricité sont en place avant les armoires."
+   ],
+   [
+    0.25,
+    "Les caissons des armoires",
+    "Les armoires forment un U sur trois murs, autour de l'îlot."
+   ],
+   [
+    0.46,
+    "Les portes et les tiroirs",
+    "Les portes et les tiroirs se posent, tous blancs."
+   ],
+   [
+    0.63,
+    "Le quartz noir",
+    "Le quartz se pose plaque par plaque : le comptoir, le dosseret et les côtés de l'îlot."
+   ],
+   [
+    0.82,
+    "La lumière",
+    "Les DEL s'allument au ras du plancher, et les armoires semblent flotter."
+   ]
+  ]
+ },
+ "foret": {
+  "text": [
+   [
+    0,
+    "Le plan",
+    "Dans cette grande pièce ouverte, le plancher sera en bois d'un côté, en marbre noir de l'autre."
+   ],
+   [
+    0.07,
+    "L'électricité et le plancher",
+    "Les prises sont en place, puis le marbre noir couvre le plancher de la cuisine."
+   ],
+   [
+    0.25,
+    "Les armoires du bas",
+    "Les caissons et les tiroirs verts se posent, puis les carreaux noirs du dosseret."
+   ],
+   [
+    0.45,
+    "Les armoires du haut",
+    "Les armoires gris-beige montent jusqu'au plafond, et les vertes encadrent le réfrigérateur."
+   ],
+   [
+    0.62,
+    "L'îlot",
+    "L'îlot reçoit ses tablettes arrondies et son comptoir de quartz blanc."
+   ],
+   [
+    0.82,
+    "La lumière",
+    "Une bande de DEL éclaire tout le dosseret."
+   ]
+  ]
+ },
+ "ligne": {
+  "text": [
+   [
+    0,
+    "Le plan",
+    "Les armoires seront toutes sur le même mur, et l'îlot leur fera face."
+   ],
+   [
+    0.07,
+    "Les prises",
+    "Les prises sont en place avant les armoires, jusque dans le coin café."
+   ],
+   [
+    0.25,
+    "Les caissons des armoires",
+    "Les caissons du mur se posent d'abord, puis les quatre caissons de l'îlot."
+   ],
+   [
+    0.46,
+    "Le noyer",
+    "Les portes et les tiroirs n'ont pas de poignées, et les veines du bois montent à la verticale."
+   ],
+   [
+    0.63,
+    "Le quartz et les armoires du haut",
+    "Le quartz couvre le comptoir, le dosseret et les deux côtés de l'îlot. Les armoires blanches viennent en dernier."
+   ],
+   [
+    0.82,
+    "La lumière",
+    "Les DEL s'allument au ras du plancher, sous les armoires et entre les tablettes du coin café."
+   ]
+  ]
+ },
+ "chene": {
+  "text": [
+   [
+    0,
+    "Le plan",
+    "Le mur de rangement sera à gauche. À droite, le comptoir avancera dans la pièce : c'est la péninsule."
+   ],
+   [
+    0.07,
+    "Plomberie et électricité",
+    "L'eau, les drains et l'électricité sont en place avant les armoires."
+   ],
+   [
+    0.25,
+    "Les caissons des armoires",
+    "Les caissons du mur de gauche se posent d'abord, puis ceux du mur du fond et de la péninsule."
+   ],
+   [
+    0.46,
+    "Le chêne",
+    "Les portes et les tiroirs se posent, et le coin café reste ouvert."
+   ],
+   [
+    0.63,
+    "La pierre veinée",
+    "La pierre couvre le comptoir, puis le bout de la péninsule. Les armoires du haut se posent ensuite."
+   ],
+   [
+    0.82,
+    "La lumière",
+    "Les DEL éclairent le comptoir, et le coin café s'allume de l'intérieur."
+   ]
+  ]
+ },
+ "clair": {
+  "text": [
+   [
+    0,
+    "Le plan",
+    "L'évier sera sous la fenêtre, et la péninsule avancera dans la pièce."
+   ],
+   [
+    0.07,
+    "Plomberie et électricité",
+    "L'eau, les drains et l'électricité sont en place avant les armoires."
+   ],
+   [
+    0.25,
+    "Les caissons des armoires",
+    "Les caissons suivent l'angle de la pièce, passent sous la fenêtre et finissent en péninsule."
+   ],
+   [
+    0.46,
+    "Le chêne clair",
+    "Le chêne clair couvre les portes et les tiroirs du bas. Les armoires du haut seront blanches."
+   ],
+   [
+    0.63,
+    "Le quartz et les armoires du haut",
+    "Le quartz blanc va du comptoir au dosseret et descend sur le côté de la péninsule. Les armoires blanches arrivent ensuite."
+   ],
+   [
+    0.82,
+    "La lumière",
+    "Les DEL s'allument sous les armoires, de chaque côté de la fenêtre."
+   ]
+  ]
+ }
 }

@@ -68,6 +68,7 @@ const railBtns = [...rail.querySelectorAll('button')];
 railBtns.forEach((b) => b.parentElement.style.setProperty('--at', qOfT(parseFloat(b.dataset.goto)).toFixed(4)));
 const hint = document.getElementById('hint');
 const kelvinEl = document.getElementById('kelvin');
+const openPhoto = document.getElementById('open-photo');
 let hintDone = false;
 
 function splitWords(el) {
@@ -76,7 +77,7 @@ function splitWords(el) {
     for (const child of [...node.childNodes]) {
       if (child.nodeType === 3) {
         const frag = document.createDocumentFragment();
-        for (const part of child.textContent.split(/(\s+)/)) {
+        for (const part of child.textContent.split(/([ \n\t\r]+)/)) {
           if (!part) continue;
           if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(' ')); continue; }
           const s = document.createElement('span');
@@ -128,6 +129,8 @@ const PAINT = {
 };
 
 function updateOverlay(t, q) {
+  /* the opening shows a real kitchen; as the scroll begins it goes dark, and its plan starts to draw itself */
+  if (openPhoto) { const x = smooth(lin(t, -0.99, -0.9)); openPhoto.style.opacity = (1 - x).toFixed(3); openPhoto.style.visibility = x < 1 ? 'visible' : 'hidden'; if (!REDUCED) openPhoto.firstElementChild.style.transform = 'scale(' + (1 + x * 0.06).toFixed(4) + ')'; }
   for (const ch of chapters) {
     const x = ch.c < 9 ? smooth(lin(t, ch.c, ch.d)) : 0;
     const k = ch.intro ? 1 : lin(t, ch.a, ch.b);
@@ -151,7 +154,7 @@ function updateOverlay(t, q) {
   kelvinEl.classList.toggle('on', !!kitchen && t > 0.075);
   hint.classList.toggle('on', !!kitchen && !hintDone && t > 0.36 && t < 0.86);
   let active = -1;
-  railBtns.forEach((b, i) => { if (t + 0.03 >= parseFloat(b.dataset.goto)) active = i; });
+  /* the marker names the chapter whose words are on screen, not the one the camera is leaving */ railBtns.forEach((b, i) => { const c = chapters[i + 1]; if (c && t >= c.a - 0.004) active = i; });
   railBtns.forEach((b, i) => {
     const on = i === active;
     if (b.classList.contains('on') !== on) { b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); }
@@ -185,32 +188,17 @@ catch (err) { console.warn('3D indisponible', err); document.body.classList.add(
 updateOverlay(tOfQ(qNow), qNow);
 
 /* colour temperature of the LEDs: the scene, and the little lights of the page itself, follow the choice */
-const kBtns = [...kelvinEl.querySelectorAll('button')];
+const kBtns = [...kelvinEl.querySelectorAll('button')], kNow = kelvinEl.querySelector('.k-now');
 const cssOf = (k, white = 0) => 'rgb(' + kelvinRGB(k).map((v) => Math.round((v + (1 - v) * white) * 255)).join(' ') + ')';
 kBtns.forEach((b) => b.style.setProperty('--c', cssOf(+b.dataset.k, 0.12)));
 function setKelvin(k) {
-  kBtns.forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.k === k)));
+  kBtns.forEach((b) => { const on = +b.dataset.k === k; b.setAttribute('aria-pressed', String(on)); if (on) kNow.textContent = b.textContent; });
   document.documentElement.style.setProperty('--led', cssOf(k, 0.4));
   if (kitchen) kitchen.setKelvin(k);
 }
-kBtns.forEach((b, i) => b.addEventListener('click', () => {
-  // on a phone only the current temperature is shown: a tap on it moves on to the next one
-  const cycle = matchMedia('(max-width: 760px)').matches && b.getAttribute('aria-pressed') === 'true';
-  setKelvin(+(cycle ? kBtns[(i + 1) % kBtns.length] : b).dataset.k);
-}));
+kBtns.forEach((b) => b.addEventListener('click', () => setKelvin(+b.dataset.k)));
 if (Q.has('k')) setKelvin(+Q.get('k') || 3000);
 
-/* rendering quality: the choice is saved and the page reloads at the same place */
-const qbtn = document.getElementById('qbtn');
-const TIER_NAME = { high: 'Élevée', medium: 'Moyenne', low: 'Légère' };
-qbtn.querySelector('b').textContent = TIER_NAME[TIER];
-qbtn.addEventListener('click', () => {
-  const next = TIERS[(TIERS.indexOf(TIER) + 1) % TIERS.length];
-  store.set('aube-q', next);
-  try { sessionStorage.setItem('aube-scroll', String(scrollY)); } catch (e) {}
-  const u = new URL(location.href); u.searchParams.delete('q'); u.searchParams.delete('lq');
-  location.replace(u.href);
-});
 try { const y = sessionStorage.getItem('aube-scroll'); if (y !== null) { sessionStorage.removeItem('aube-scroll'); history.scrollRestoration = 'manual'; requestAnimationFrame(() => scrollTo(0, +y)); } } catch (e) {}
 
 /* drawers: a click or a tap opens the one under the pointer, the mouse hovering over one nudges it out */
@@ -376,7 +364,7 @@ function buildKitchen() {
   M.oak.userData.uv = [1.2, 1.2];
   M.steel.userData.uv = [0.5, 0.5];
   const glow = (hex, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k) });
-  M.dispGreen = glow(0x58ff9a, 1.4);
+  M.dispGreen = glow(0x58ff9a, 0.16);   /* bright, it read as a dash after the words that pass over it */
   M.dispBlue = glow(0x5ab8ff, 1.5);
 
   /* ---------- geometry: rounded edges, world-space box mapping (grain runs on across fronts) ---------- */
@@ -1095,8 +1083,8 @@ function buildKitchen() {
     layer = 'frame';
     rect(SHEET.x0, SHEET.z0, SHEET.x1, SHEET.z1, 'frame');
     rect(0.75, 4.12, SHEET.x1, SHEET.z1, 'frame'); seg(2.72, 4.12, 2.72, SHEET.z1, 'frame');
-    seg(-5.6, 4.56, -3.6, 4.56, 'dim'); for (const m of [0, 0.5, 1, 2]) seg(-5.6 + m, 4.47, -5.6 + m, 4.56, 'dim');
-    seg(-5.6, 4.525, -5.1, 4.525, 'dim'); seg(-4.6, 4.525, -3.6, 4.525, 'dim');
+    seg(-5.6, 4.56, -3.1616, 4.56, 'dim'); for (const m of [0, 0.6096, 1.2192, 2.4384]) seg(-5.6 + m, 4.47, -5.6 + m, 4.56, 'dim');
+    seg(-5.6, 4.525, -4.9904, 4.525, 'dim'); seg(-4.3808, 4.525, -3.1616, 4.525, 'dim');
 
     // walls, cut as on any floor plan: outline and hatching
     layer = 'wall';
@@ -1162,19 +1150,19 @@ function buildKitchen() {
     POTS.forEach(([x, z]) => { circle(x, z, 0.05, 'faint'); seg(x - 0.085, z, x + 0.085, z, 'faint'); seg(x, z - 0.085, x, z + 0.085, 'faint'); });
     seg(-4.35, 3.6, 2.95, 3.6, 'hidden');                                                      // where the tile gives way to the wood floor
 
-    // dimensions, in millimetres
+    // dimensions, in feet and inches, as on any plan drawn here
     layer = 'dim';
-    const mm = (v) => String(Math.round(v * 1000)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    const ft = (v) => { const n = Math.round(v / 0.0254); return Math.floor(n / 12) + '\u2032\u00a0' + (n % 12) + '\u2033'; };
     const tick = (x, z) => seg(x - 0.055, z + 0.055, x + 0.055, z - 0.055, 'dim');
     const chainH = (xs, z, zFrom, em = 0.15) => {
       seg(xs[0] - 0.1, z, xs[xs.length - 1] + 0.1, z, 'dim');
       xs.forEach((x) => { seg(x, zFrom, x, z + (zFrom > z ? -0.09 : 0.09), 'dim'); tick(x, z); });
-      for (let i = 0; i < xs.length - 1; i++) label(mm(xs[i + 1] - xs[i]), (xs[i] + xs[i + 1]) / 2, z - 0.125 * TXT, em, { brass: true });
+      for (let i = 0; i < xs.length - 1; i++) label(ft(xs[i + 1] - xs[i]), (xs[i] + xs[i + 1]) / 2, z - 0.125 * TXT, em, { brass: true });
     };
     const chainV = (zs, x, xFrom, em = 0.15) => {
       seg(x, zs[0] - 0.1, x, zs[zs.length - 1] + 0.1, 'dim');
       zs.forEach((z) => { seg(xFrom, z, x + (xFrom > x ? -0.09 : 0.09), z, 'dim'); tick(x, z); });
-      for (let i = 0; i < zs.length - 1; i++) label(mm(zs[i + 1] - zs[i]), x - 0.125 * TXT, (zs[i] + zs[i + 1]) / 2, em, { brass: true, rot: true });
+      for (let i = 0; i < zs.length - 1; i++) label(ft(zs[i + 1] - zs[i]), x - 0.125 * TXT, (zs[i] + zs[i + 1]) / 2, em, { brass: true, rot: true });
     };
     chainH([-4.35, -2.97, -2.0, -0.70, 0.06, 2.95], -2.95, -2.52);
     chainH([-4.35, 2.95], -3.42, -3.02, 0.17);
@@ -1187,18 +1175,18 @@ function buildKitchen() {
     layer = 'text';
     label('CUISINE', -2.62, 0.55, 0.2, { track: 0.32 });
     label('ÎLOT', PX, -0.27, 0.15, { track: 0.3 });
-    label('COIN CAFÉ', -3.2, 1.43, 0.105, { track: 0.22, align: 'l' });
-    label('RÉFR.', -2.485, -1.97, 0.1, { track: 0.2 });
-    label('CUISINIÈRE', -0.32, -1.5, 0.085, { track: 0.2, alpha: 0.8 });
-    label('ÉVIER', 1.75, -1.5, 0.085, { track: 0.2, alpha: 0.8 });
+    label('COIN CAFÉ', -3.2, 1.43, SMALL ? 0.14 : 0.105, { track: 0.22, align: 'l' });
+    label('RÉFR.', -2.485, -1.97, SMALL ? 0.125 : 0.1, { track: 0.2 });
+    label('CUISINIÈRE', -0.32, SMALL ? -1.46 : -1.5, SMALL ? 0.145 : 0.085, { track: 0.2, alpha: SMALL ? 1 : 0.8 });
+    label('ÉVIER', 1.75, SMALL ? -1.46 : -1.5, SMALL ? 0.145 : 0.085, { track: 0.2, alpha: SMALL ? 1 : 0.8 });
     label('SALON', -1.9, 4.3, 0.15, { track: 0.32, alpha: 0.8 });
     label('CUISINE AUBE', 0.93, 4.3, 0.115, { track: 0.3, align: 'l', weight: 700, fixed: true });
-    label("Plan d'aménagement", 0.92, 4.53, 0.225, { align: 'l', serif: true, fixed: true });
-    label('Modèle inspiré du projet Daniel', 0.93, 4.76, 0.085, { align: 'l', alpha: 0.7, track: 0.06, fixed: true });
-    label('ÉCH. 1:50', 2.89, 4.3, 0.1, { align: 'l', track: 0.18, brass: true, fixed: true });
-    label('COTES EN MM', 2.89, 4.53, 0.085, { align: 'l', track: 0.18, alpha: 0.75, fixed: true });
+    label('Plan d’aménagement', 0.92, 4.53, 0.225, { align: 'l', serif: true, fixed: true });
+    label('Exemple de plan', 0.93, 4.76, 0.085, { align: 'l', alpha: 0.7, track: 0.06, fixed: true });
+    label('ÉCH. ¼″ = 1′', 2.89, 4.3, 0.1, { align: 'l', track: 0.18, brass: true, fixed: true });
+    label('PIEDS ET POUCES', 2.89, 4.53, 0.085, { align: 'l', track: 0.18, alpha: 0.75, fixed: true });
     label('FEUILLE A-101', 2.89, 4.76, 0.085, { align: 'l', track: 0.18, alpha: 0.75, fixed: true });
-    label('0', -5.6, 4.72, 0.085, { brass: true, fixed: true }); label('1', -4.6, 4.72, 0.085, { brass: true, fixed: true }); label('2 m', -3.6, 4.72, 0.085, { brass: true, fixed: true });
+    label('0', -5.6, 4.72, 0.085, { brass: true, fixed: true }); label('4', -4.3808, 4.72, 0.085, { brass: true, fixed: true }); label('8 pi', -3.1616, 4.72, 0.085, { brass: true, fixed: true });
 
     // when each stroke is drawn: inside a layer the strokes start one after the other and overlap
     const byLayer = {};
@@ -1663,8 +1651,10 @@ function buildKitchen() {
     [[-0.70, 1.72, 3.75], [-0.90, 0.98, -0.55], 44],  // 7 pulling back
     [[0.15, 1.66, 4.75], [-1.10, 0.98, -1.00], 42],   // 8 the whole kitchen
   ];
-  const posCurve = new THREE.CatmullRomCurve3(WP.map((w) => new THREE.Vector3(...w[0])), false, 'centripetal');
-  const tgtCurve = new THREE.CatmullRomCurve3(WP.map((w) => new THREE.Vector3(...w[1])), false, 'centripetal');
+  /* on a phone the frame is narrow: in the aisle the camera turns towards the counter, so that its light is in the picture */
+  const WPT = WP.map((w, i) => (i === 3 ? [[1.72, 1.36, -0.86], [-1.5, 0.60, -2.35], 54] : i === 4 ? [[0.10, 1.26, -1.02], [-3.00, 1.00, -0.95], 52] : /* the four stools stay in the frame */ i === 7 ? [[-0.42, 1.72, 4.20], [-0.30, 0.98, -0.55], 46] : i === 8 ? [[0.30, 1.66, 5.00], [-0.62, 0.98, -1.00], 44] : w));
+  const curves = (W) => [0, 1].map((k) => new THREE.CatmullRomCurve3(W.map((w) => new THREE.Vector3(...w[k])), false, 'centripetal'));
+  const [posWide, tgtWide] = curves(WP), [posTall, tgtTall] = curves(WPT);
   const n8 = WP.length - 1;
   const timeMap = monotone(
     [0, 0.05, 0.20, 0.25, 0.31, 0.37, 0.46, 0.505, 0.55, 0.60, 0.715, 0.785, 0.85, 1],
@@ -1858,8 +1848,9 @@ function buildKitchen() {
     if (pre) preCamera(a);
     else {
       const u = timeMap(p);
-      posCurve.getPoint(u, camPos);
-      tgtCurve.getPoint(u, camTgt);
+      const tall = camera.aspect < 0.8;
+      (tall ? posTall : posWide).getPoint(u, camPos);
+      (tall ? tgtTall : tgtWide).getPoint(u, camTgt);
       const seg = u * n8, i0 = Math.min(n8 - 1, Math.floor(seg));
       const fov = WP[i0][2] + (WP[i0 + 1][2] - WP[i0][2]) * smooth(seg - i0);
       camera.position.copy(camPos);

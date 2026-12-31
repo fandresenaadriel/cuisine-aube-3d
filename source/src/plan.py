@@ -21,6 +21,6 @@ for k in sorted(G):
 def cote(x1,y1,x2,y2,t,v=False):
     global i; i+=1; tx,ty=(x1+x2)/2,(y1+y2)/2
     r=f' transform="rotate(-90 {tx-10:.0f} {ty:.0f})"' if v else ''
-    return f'<line style="--i:{i}" pathLength="1" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#BC9865" stroke-width="1"/><text style="--i:{i}" x="{tx-10 if v else tx:.0f}" y="{ty if v else ty-9:.0f}" text-anchor="middle" font-size="17" font-family="Plus Jakarta Sans, Arial, sans-serif" fill="#E3CDA6"{r}>{t}</text>'
-a,b=G['Ilot_plan']; o.append(cote(X(0),34,X(W),34,'5,20 m')); o.append(cote(48,Y(0),48,Y(H),'4,40 m',True)); o.append(cote(round(X(a[0])),round(Y(a[1])+34),round(X(b[0])),round(Y(a[1])+34),'2,32 m'))
-open('/home/claude/work/src/plan.svg','w').write(f'<svg class="plan draw" viewBox="0 0 {W*S+ox+60:.0f} {H*S+oy+50:.0f}" role="img" aria-label="Plan de la cuisine Ligne vu de dessus : un mur de meubles de 5,20 m et un îlot de 2,32 m">{"".join(o)}</svg>'); print(len(o),sorted(G))
+    return f'<line style="--i:{i}" pathLength="1" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#BC9865" stroke-width="1"/><text style="--i:{i}" x="{tx-10 if v else tx:.0f}" y="{ty if v else ty-9:.0f}" text-anchor="middle" font-size="21" font-family="Plus Jakarta Sans, Arial, sans-serif" fill="#E3CDA6"{r}>{t}</text>'
+a,b=G['Ilot_plan']; o.append(cote(X(0),34,X(W),34,'17 pi 1 po')); o.append(cote(48,Y(0),48,Y(H),'14 pi 5 po',True)); o.append(cote(round(X(a[0])),round(Y(a[1])+34),round(X(b[0])),round(Y(a[1])+34),'7 pi 7 po'))
+open('/home/claude/work/src/plan.svg','w').write(f'<svg class="plan draw" viewBox="0 0 {W*S+ox+60:.0f} {H*S+oy+50:.0f}" role="img" aria-label="Plan de la cuisine Ligne vu de dessus : un mur d’armoires de 17 pi 1 po et un îlot de 7 pi 7 po">{"".join(o)}</svg>'); print(len(o),sorted(G))

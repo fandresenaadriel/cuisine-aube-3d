@@ -22,7 +22,7 @@ void main(){int id=int(aP.w+.5);vec4 a=texelFetch(uO,ivec2(0,id),0),b=texelFetch
 const FS = `#version 300 es
 precision highp float;
 in vec3 vP;in vec3 vN;in vec2 vU,vL;flat in float vS;layout(location=0) out vec4 oC;
-uniform sampler2D uT,uLj,uLl,uLe;uniform samplerCube uE;uniform vec3 uEye,uCol,uEm,uTint,uBL,uBH,uEP;uniform vec4 uR;/* rough, metal, coat, alpha */uniform vec4 uW;/* day, led, baked, exposure */uniform vec3 uLR;uniform float uTS,uHasT,uKind,uEnv,uLin,uMip,uSun,uDay;
+uniform sampler2D uT,uLj,uLl,uLe;uniform samplerCube uE;uniform vec3 uEye,uCol,uEm,uTint,uBL,uBH,uEP;uniform vec4 uR;/* rough, metal, coat, alpha */uniform vec4 uW;/* day, led, baked, exposure */uniform vec3 uLR;uniform float uTS,uHasT,uKind,uEnv,uLin,uMip,uSun,uDay,uOn;uniform vec4 uC0,uC1;uniform float uOut;uniform vec4 uSl;
 vec3 lm(sampler2D t,float r){return pow(texture(t,vL).rgb,vec3(2.4))*r;}
 vec3 agx(vec3 c){
   c=mat3(.6274,.0691,.0164,.3293,.9195,.0880,.0433,.0113,.8956)*c;
@@ -34,6 +34,7 @@ vec3 agx(vec3 c){
   return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
 float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
+  /* the wall that rises above a sloped roof is not drawn */ if(uKind>.5&&uKind<1.5&&(dot(uC0,vec4(vP,1.))>.03||dot(uC1,vec4(vP,1.))>.03))discard; /* seen from outside, the walls and the floor stop at the corners of the room */ if(uOut>.5&&uKind>.5&&uKind<1.5&&(vP.x<uBL.x-.006||vP.y<uBL.y-.006||vP.x>uBH.x+.006||vP.y>uBH.y+.006))discard;
   vec3 V=normalize(uEye-vP),N=normalize(vN); if(!gl_FrontFacing)N=-N;
   vec3 c;
   if(uKind>1.5&&uKind<2.5){c=uEm*uDay;}                     /* window backdrop */
@@ -45,11 +46,12 @@ void main(){
     if(uKind<.5){vec3 bk=lm(uLj,uLR.x)*uW.x+lm(uLl,uLR.y)*uW.y*uTint; L=mix(an,bk,uW.z);}
     else if(uKind<1.5){vec3 bk=lm(uLj,uLR.x)*uW.x+lm(uLl,uLR.y)*uW.y*uTint; L=mix(lm(uLe,uLR.z)*uW.x,bk,uW.z);}
     else L=an+.12*uDay;
+    /* the part of the floor that is still waiting for its marble: a plain grey slab, not a black hole */ if(uSl.z>uSl.x&&vP.x>uSl.x&&vP.x<uSl.z&&vP.y>uSl.y&&vP.y<uSl.w){al=vec3(.27,.262,.25)*(.95+.05*hs(floor(vP.xy*40.)));L=an*.72;}
     float nv=max(dot(N,V),0.),ro=uR.y>.5?max(uR.x,.5):uR.x; vec3 F0=mix(vec3(.04),al,uR.y); vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);
-    c=al*mix(1.-.5*F,vec3(.4),uR.y)*L; /* brushed steel also keeps part of the light it receives */
+    L+=(.035+.1*uR.y)*uW.z; /* never a pitch-black side */ c=al*mix(1.-.5*F,vec3(.52),uR.y)*L; /* brushed steel also keeps part of the light it receives */
     if(uEnv>0.){vec3 R=reflect(-V,N),iv=1./(abs(R)+1e-5)*sign(R); vec3 t1=(uBH-vP)*iv,t2=(uBL-vP)*iv,tm=max(t1,t2); float d=max(min(min(tm.x,tm.y),tm.z),.05); vec3 Q=vP+R*d-uEP;
       vec3 en=textureLod(uE,Q,ro*uMip).rgb; float sh=uR.y>.5?1.:clamp(dot(L,vec3(.33))*1.6+.25,0.,1.); c+=en*F*sh*uEnv*mix(1.,.68,uR.y); if(uR.z>0.){float fc=.04+.96*pow(1.-nv,5.); c+=textureLod(uE,Q,.6).rgb*fc*uR.z*sh*uEnv;}}
-    c+=uEm*(uKind>2.5&&uKind<3.5?uTint:vec3(1.));
+    c+=uEm*(uKind>2.5&&uKind<3.5?uTint:uOn>.5?pow(al,vec3(2.6))*1.25:vec3(1.)); /* lit from inside, the stone shows its veins */
   }
   if(uLin>.5){oC=vec4(min(c,vec3(24.)),1.);return;}
   c=agx(c*uW.w)+(hs(gl_FragCoord.xy)-.5)/255.; oC=vec4(c*uR.w,uR.w);}`;
@@ -112,44 +114,50 @@ class Viewer {
     const gl = this.gl, M = this.M, { p, u } = this.prog; gl.useProgram(p); gl.bindVertexArray(this.vao); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
     gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uLo, M.lo); gl.uniform3fv(u.uSp, M.sp); [['uT', 0], ['uLj', 1], ['uLl', 2], ['uLe', 3], ['uE', 7], ['uO', 8]].forEach(([n, i]) => gl.uniform1i(u[n], i));
     gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.ot); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.T.Se || this.white); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_CUBE_MAP, linear ? this.dummy : this.ct);
-    const F = M.floor; gl.uniform3f(u.uBL, F[0], F[1], 0); gl.uniform3f(u.uBH, F[2], F[3], 2.65); gl.uniform3fv(u.uEP, this.ep); gl.uniform3fv(u.uTint, L.tint); gl.uniform4f(u.uW, L.day, L.led, L.bake, L.exp); gl.uniform1f(u.uDay, L.sky); gl.uniform1f(u.uSun, L.sun); gl.uniform1f(u.uEnv, linear || !this.envOk ? 0 : 1); gl.uniform1f(u.uLin, linear ? 1 : 0); gl.uniform1f(u.uMip, this.mip);
-    const has = !!this.T.Fj, draw = (g) => {
-      const led = /LED|Ruban|Ampoule/i.test(g.n || ''), ext = g.p === 4, gls = g.p === 5, onyx = /Onyx_Lum/.test(g.n || ''), kind = ext ? 2 : g.p === 3 ? 4 : led ? 3 : g.p === 1 ? 1 : 0; gl.uniform1f(u.uKind, kind);
+    const F = M.floor; gl.uniform3f(u.uBL, F[0], F[1], 0); gl.uniform3f(u.uBH, F[2], F[3], 2.65); gl.uniform3fv(u.uEP, this.ep); /* seen from outside, the walls are cut a little under the roof: the marks its beams leave go with them */ const dn = this.ins ? 0 : this.key === 'arche' ? 0.4 : 0.08, ro = (M.roof || []).map((q) => [q[0], q[1], q[2], q[3] + dn]), no = [0, 0, 0, -1]; gl.uniform4fv(u.uC0, ro[0] || no); gl.uniform4fv(u.uC1, ro[1] || no); gl.uniform3fv(u.uTint, L.tint); gl.uniform4f(u.uW, L.day, L.led, L.bake, L.exp); gl.uniform1f(u.uDay, L.sky); gl.uniform1f(u.uSun, L.sun); gl.uniform1f(u.uLin, linear ? 1 : 0); gl.uniform1f(u.uOut, this.ins ? 0 : 1); gl.uniform1f(u.uMip, this.mip);
+    const has = !!this.T.Fj, env = linear || !this.envOk ? 0 : 1, draw = (g) => {
+      if (this.key === 'foret' && /Parquet/.test(g.n || '')) gl.uniform4f(u.uSl, -0.02, -3.35, 6, 0); else gl.uniform4f(u.uSl, 1, 1, 0, 0);
+      gl.uniform1f(u.uEnv, /Marbre noir/.test(g.n || '') ? env * 0.3 : env);   /* a white room reflected in full would turn the black marble grey */
+      const led = /LED|Ruban|Ampoule/i.test(g.n || ''), ext = g.p === 4, gls = g.p === 5, onyx = /Onyx_Lum/.test(g.n || ''), kind = ext ? 2 : g.p === 3 ? 4 : led ? 3 : g.p === 1 ? 1 : 0; gl.uniform1f(u.uKind, kind); gl.uniform1f(u.uOn, onyx ? 1 : 0);
       const S = g.p === 1, a = this.T[S ? 'Sj' : 'Fj'] || this.white, b = this.T[S ? 'Sl' : 'Fl'] || this.white; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, a); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, b); gl.uniform3f(u.uLR, has ? M.lm[S ? 'Sj' : 'Fj'] : 3, has ? M.lm[S ? 'Sl' : 'Fl'] : 0.5, M.lm.Se || 3);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.t ? this.T[g.t] : this.white); gl.uniform1f(u.uHasT, g.t ? 1 : 0); gl.uniform1f(u.uTS, g.ts || 1); gl.uniform3fv(u.uCol, g.col); gl.uniform4f(u.uR, g.r, g.m, Math.min(0.6, g.coat || 0), gls ? 0.16 : 1);
       if (ext) gl.uniform3f(u.uEm, 2.6 * L.win, 2.9 * L.win, 3.3 * L.win); else if (led) { const e = 5.5 * L.ledv + 0.05; gl.uniform3f(u.uEm, e, e * 0.82, e * 0.62); } else if (onyx) { const e = 0.9 * L.ledv; gl.uniform3f(u.uEm, e, e * 0.86, e * 0.62); } else gl.uniform3f(u.uEm, 0, 0, 0);
       if (g.p === 1) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); } else gl.disable(gl.CULL_FACE); gl.drawElements(gl.TRIANGLES, g.c, this.it, g.a * this.is);
     };
-    const seeOut = eye[2] < 2.75; M.g.forEach((g) => { if (g.p !== 5 && (g.p !== 4 || seeOut)) draw(g); }); if (!linear) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); M.g.forEach((g) => { if (g.p === 5) draw(g); }); gl.depthMask(true); gl.disable(gl.BLEND); } gl.bindVertexArray(null);
+    const seeOut = eye[2] < 2.75; M.g.forEach((g) => { if (g.p !== 5 && (g.p !== 4 || seeOut || this.key === 'onyx')) draw(g); }); if (!linear) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); M.g.forEach((g) => { if (g.p === 5) draw(g); }); gl.depthMask(true); gl.disable(gl.BLEND); } gl.bindVertexArray(null);
   }
   camAt(p) { const P = this.path; let i = 0; while (i < P.length - 2 && p > P[i + 1].p) i++; const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)], t = ease(lin(p, b.p, c.p)) * 0.4 + lin(p, b.p, c.p) * 0.6; return { e: i >= P.length - 3 ? mix3(b.e, c.e, t) : cat(a.e, b.e, c.e, d.e, t), t: mix3(b.t, c.t, t), f: lerp(b.f, c.f, t) }; }
+  /* when the coffee corner lights up, the camera turns towards it: it would sit behind the words, or out of a phone's frame */
+  look(p, small) { const c = this.camAt(p), q = CAFE[this.key], k = q ? ease(lin(p, q[4] || 0.79, q[5] || 0.9)) * (small ? q[6] === undefined ? 0.94 : q[6] : q[3]) : 0; return k > 0 ? { e: c.e, t: mix3(c.t, q, k), f: c.f } : c; }
   kick() { if (!this.raf && this.vis) this.raf = requestAnimationFrame((n) => this.frame(n)); }
   frame(now) {
     this.raf = 0; if (!this.ready) return; const rw = (now - (this.last || now)) / 1000, dt = Math.min(0.06, rw || 0.016); this.last = now; const gl = this.gl, M = this.M; let mv = false;
     if (this.sp < 0 || REDUCED) this.sp = this.p; const d = this.p - this.sp; this.sp += d * (1 - Math.exp(-dt * 7)); if (Math.abs(d) > 5e-5) mv = true; else this.sp = this.p; const p = clamp(this.sp / 0.9), free = this.sp > 0.915;
-    if (free !== this.free) { this.free = free; this.st.classList.toggle('free', free); this.orb.idle = now + 900; if (free) { this.fromCam = this.camAt(1); this.fk = 0; this.preset(0, true); } }
+    if (free !== this.free) { this.free = free; this.st.classList.toggle('free', free); this.orb.idle = now + 900; if (free) { this.fromCam = this.look(1, this.W / this.H < 0.85); this.fk = 0; this.preset(0, true); } }
     let i = -1; PH[this.key].forEach((q, j) => { if (p >= q) i = j; }); if (i !== this.act) { this.act = i; this.arts.forEach((x, j) => { const on = j === i; x.classList.toggle('on', on); if (on) $$('[data-fx]', x).forEach((q) => A.replay(q)); }); }
-    if (p !== this.pp) { this.pp = p; this.n = this.pieces(p); this.met.textContent = Math.round(this.n / this.moving * (+this.sec.dataset.n || this.moving)); /* reflections: every frame, or ten times a second on a slow card */ if (this.pace.q === 1 || now - this.capT > 100) this.cap = 0; else this.owe = 1; }
+    if (p !== this.pp) { this.pp = p; this.n = this.pieces(p); if (this.met) this.met.textContent = Math.round(this.n / this.moving * (+this.sec.dataset.n || this.moving)); /* reflections: every frame, or ten times a second on a slow card */ if (this.pace.q === 1 || now - this.capT > 100) this.cap = 0; else this.owe = 1; }
     /* light: by day while it is being built, then night falls and the strips come on one after the other */
     const nt = ease(lin(p, 0.8, 0.88)), lp = lin(p, 0.835, 0.915), on = this.led ? A.lamp(lp) : 0, dy = this.free || p >= 0.999 ? this.day : 0; this.ledC += (on - this.ledC) * (this.free ? Math.min(1, dt * 9) : 1); this.dayC += (dy - this.dayC) * Math.min(1, dt * 5); this.kc += (this.kel - this.kc) * Math.min(1, dt * 7); if (Math.abs(on - this.ledC) > 0.004 || Math.abs(dy - this.dayC) > 0.004 || Math.abs(this.kc - this.kel) > 2) { mv = true; this.cap = 0; }
     const X = LOOK[this.key], night = nt * (1 - this.dayC), L = { day: lerp(X.d, X.n, night), led: X.l * this.ledC * (1 - 0.6 * this.dayC), ledv: this.ledC, bake: ease(lin(p, 0.66, 0.82)), exp: lerp(X.xd, X.xn, nt * (1 - this.dayC)), sky: lerp(1, 0.1, night), sun: X.s, win: lerp(1.1, 0.012, night), tint: A.tint(this.kc) };
-    if (this.owe && !mv) { this.cap = 0; this.owe = 0; } this.size(mv || this.mv0 ? this.pace.q : 1); const W = this.W, H = this.H, small = W / H < 0.85; let cam = this.camAt(p);
-    if (this.free) { const o = this.orb; if (now > o.idle && !REDUCED && o.auto) { o.ta = o.b0 + Math.sin((now - o.idle) * 0.00024) * o.sw; mv = true; } o.a += (o.ta - o.a) * Math.min(1, dt * 7); o.e += (o.te - o.e) * Math.min(1, dt * 7); o.d += (o.td - o.d) * Math.min(1, dt * 5); if (Math.abs(o.ta - o.a) + Math.abs(o.te - o.e) + Math.abs(o.td - o.d) > 5e-4) mv = true; const R = this.S * 1.62 * o.d, c = this.C, t = o.tg || c, oc = { e: [t[0] - Math.sin(o.a) * Math.cos(o.e) * R, t[1] - Math.cos(o.a) * Math.cos(o.e) * R, t[2] + Math.sin(o.e) * R], t, f: o.f || 34 }; this.fk = Math.min(1, this.fk + dt / 1.7); if (this.fk < 1) mv = true; const k = ease(this.fk), f = this.fromCam; cam = { e: mix3(f.e, oc.e, k), t: mix3(f.t, oc.t, k), f: lerp(f.f, oc.f, k) }; this.lastCam = cam; }
+    if (this.owe && !mv) { this.cap = 0; this.owe = 0; } this.size(mv || this.mv0 ? this.pace.q : 1); const W = this.W, H = this.H, small = W / H < 0.85; let cam = this.look(p, small);
+    /* the model turns by itself only where the card keeps up: elsewhere it stands still, in full definition, until it is dragged */
+    const roll = this.free && this.orb.auto && !REDUCED && this.pace.q > 0.84;
+    if (this.free) { const o = this.orb; if (now > o.idle && roll) { o.ta = o.b0 + Math.sin((now - o.idle) * 0.00024) * o.sw; mv = true; } o.a += (o.ta - o.a) * Math.min(1, dt * 7); o.e += (o.te - o.e) * Math.min(1, dt * 7); o.d += (o.td - o.d) * Math.min(1, dt * 5); if (Math.abs(o.ta - o.a) + Math.abs(o.te - o.e) + Math.abs(o.td - o.d) > 5e-4) mv = true; const R = this.S * 1.62 * o.d, c = this.C, t = o.tg || c, oc = { e: [t[0] - Math.sin(o.a) * Math.cos(o.e) * R, t[1] - Math.cos(o.a) * Math.cos(o.e) * R, t[2] + Math.sin(o.e) * R], t, f: o.f || 34 }; this.fk = Math.min(1, this.fk + dt / 1.7); if (this.fk < 1) mv = true; const k = ease(this.fk), f = this.fromCam; cam = { e: mix3(f.e, oc.e, k), t: mix3(f.t, oc.t, k), f: lerp(f.f, oc.f, k) }; this.lastCam = cam; }
     /* seen from outside, the ceiling and its beams step aside */
     const F = M.floor, ins = cam.e[2] < 2.7 && cam.e[0] > F[0] - 1.2 && cam.e[0] < F[2] + 1.2 && cam.e[1] > F[1] - 1.9 && cam.e[1] < F[3] + 0.5; if (ins !== this.ins) { this.ins = ins; this.pieces(p); }
     if (this.cap === 0) { const k = this.ins; this.ins = this.prb = true; if (!this.nr) this.near(); this.pieces(p); this.probe(L); this.ins = k; this.prb = false; this.pieces(p); this.cap = 1; this.capT = now; }
     /* on a wide screen the room sits to the right of the captions, on a phone above them */
-    const asp = W / H, fv = small ? 2 * Math.atan(Math.tan(cam.f * Math.PI / 360) * (asp < 0.62 ? 1.5 : 1.2)) : cam.f * Math.PI / 180, sh = this.free ? 1 - ease(this.fk) : 1, inn = lin(p, 0.72, 0.84), P = persp(fv, asp, 0.08, 60); if (!small) P[8] = -0.2 * sh * (1 - inn * 0.65); else P[9] = -0.24 * sh * (1 - inn * 0.2);
+    const asp = W / H, fv = small ? 2 * Math.atan(Math.tan(cam.f * Math.PI / 360) * (asp < 0.62 ? 1.5 : 1.2)) : cam.f * Math.PI / 180, sh = this.free ? 1 - ease(this.fk) : 1, inn = lin(p, 0.72, 0.84), P = persp(fv, asp, 0.08, 60); if (!small) P[8] = -0.2 * sh * (1 - inn * 0.65); else P[9] = -0.24 * sh * (1 - inn * 0.2) - 0.13 * (1 - sh);   /* and above the buttons of the free visit */
     const vp = mul(P, viewM(cam.e, cam.t, cam.e[2] - cam.t[2] > 3 * Math.hypot(cam.e[0] - cam.t[0], cam.e[1] - cam.t[1]) ? [0, 1, 0] : [0, 0, 1])); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0.043, 0.031, 0.02, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); this.scene(vp, cam.e, L, false);
     const la = 1 - lin(p, 0.3, 0.48); if (la > 0) { const { p: q, u } = this.lprog; gl.useProgram(q); gl.bindVertexArray(this.lv); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform1f(u.uP, lin(p, 0, 0.13) * 1.05); gl.uniform1f(u.uA, la); gl.uniform3f(u.uC, 0.42, 0.29, 0.13); gl.drawArrays(gl.LINES, 0, this.ln); gl.disable(gl.BLEND); gl.bindVertexArray(null); }
     /* slower machine: fewer pixels while it moves, never fewer pieces; full definition at rest */
     if (mv && this.mv0) this.pace.tick(rw); const back = !mv && this.mv0; this.mv0 = mv;
-    if (mv || back || (this.free && this.orb.auto && !REDUCED)) this.kick();
+    if (mv || back || roll) this.kick();
   }
   size(q = 1) { const r = this.st.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.9e6 / Math.max(1, r.width * r.height))) * q, w = Math.round(r.width * d), h = Math.round(r.height * d); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; } this.W = w; this.H = h; }
   preset(i, first) {
     const o = this.orb, c = this.C; o.auto = i === 0; if (!first) this.fromCam = this.lastCam; this.fk = 0; const c0 = CAMS[this.key]; o.f = 34; o.tg = [c[0], c[1], 0.9];
-    const O = LOOK[this.key].o || [-0.72, 0.42]; if (i === 0) { o.ta = O[0]; o.te = O[1]; o.td = 1; } else if (i === 1) { o.ta = 0; o.te = 0.1; o.td = 0.98; } else if (i === 2) { const v = sub(c0.p, c0.t), l = Math.hypot(...v); o.tg = [...c0.t]; o.td = l / (this.S * 1.62); o.ta = Math.atan2(-v[0], -v[1]); o.te = Math.asin(v[2] / l); o.f = c0.f + 3; } else { o.ta = 0; o.te = 1.45; o.td = 1.12; o.tg = [c[0], c[1], 0]; }
+    const lk = LOOK[this.key], bx = this.st.getBoundingClientRect(), tall = bx.width / bx.height < 0.85, O = (tall && lk.om) || lk.o || [-0.72, 0.42]; /* om: the whole room seen on a phone, from further back */ if (i === 0) { o.ta = O[0]; o.te = O[1]; o.td = O[2] || 1; } else if (i === 1) { o.ta = 0; o.te = 0.1; o.td = tall ? 1.36 : 0.98; } else if (i === 2) { const v = sub(c0.p, c0.t), l = Math.hypot(...v); o.tg = [...c0.t]; o.td = l / (this.S * 1.62); o.ta = Math.atan2(-v[0], -v[1]); o.te = Math.asin(v[2] / l); o.f = c0.f + 3; } else { o.ta = 0; o.te = 1.45; o.td = tall ? 1.5 : 1.12; o.tg = [c[0], c[1], 0]; }
     /* the visit stays on the open side of the room: never behind the cabinets */ o.b0 = o.ta; const LM = { quartz: [-0.4, 0.36], noyer: [-0.46, 0.3], arche: [-0.72, 1], chene: [-1.1, 0.12], clair: [-1.1, 0.3] }[this.key] || [-1, 1]; o.mn = i === 2 ? o.ta - 0.5 : i === 3 ? -3.1 : LM[0]; o.mx = i === 2 ? o.ta + 0.5 : i === 3 ? 3.1 : LM[1]; o.sw = i === 3 ? 0.2 : i === 2 ? 0.16 : Math.min(0.3, o.b0 - o.mn, o.mx - o.b0);
     o.a = o.ta; o.e = o.te; o.d = o.td; o.idle = performance.now() + 2600; this.kick();
   }
@@ -158,12 +166,12 @@ class Viewer {
     cv.tabIndex = 0; cv.setAttribute('role', 'application'); cv.setAttribute('aria-label', 'Modèle 3D de la cuisine. Flèches pour tourner.'); cv.addEventListener('keydown', (e) => { const k = { ArrowLeft: [-0.16, 0], ArrowRight: [0.16, 0] }[e.key]; if (!k || !this.free) return; e.preventDefault(); o.auto = false; o.ta = clamp(o.ta + k[0], o.mn, o.mx); this.kick(); });
     const vb = $$('[data-v]', this.sec); vb.forEach((b) => b.addEventListener('click', () => { vb.forEach((q) => q.setAttribute('aria-pressed', String(q === b))); this.preset(+b.dataset.v); }));
     const tg = (s, k) => { const b = $(s, this.sec); b.addEventListener('click', () => { this[k] = this[k] ? 0 : 1; b.setAttribute('aria-pressed', String(!!this[k])); this.kick(); }); }; tg('[data-led]', 'led'); tg('[data-day]', 'day');
-    const kb = $('[data-k]', this.sec), KS = [2700, 3000, 4000, 6000]; kb.addEventListener('click', () => { this.kel = KS[(KS.indexOf(this.kel) + 1) % 4]; kb.textContent = this.kel.toLocaleString('fr-CA') + ' K'; document.documentElement.style.setProperty('--led', A.cssK(this.kel)); this.kick(); });
+    const kb = $('[data-k]', this.sec), KS = [2700, 3000, 4000, 6000]; kb.addEventListener('click', () => { this.kel = KS[(KS.indexOf(this.kel) + 1) % 4]; kb.setAttribute('aria-label', 'Changer la couleur de la lumière, ' + A.kName(this.kel).toLowerCase() + ' en ce moment'); document.documentElement.style.setProperty('--led', A.cssK(this.kel)); this.kick(); });
     $('[data-re]', this.sec).addEventListener('click', () => { scrollTo({ top: this.run.getBoundingClientRect().top + scrollY, behavior: REDUCED ? 'auto' : 'smooth' }); });
   }
 }
 /* thresholds of the captions; the hero's camera, where the lights come on; balance of day and strips */
-const PH = window.AUBE_P, CAMS = window.AUBE_C, LOOK = window.AUBE_L;
+const PH = window.AUBE_P, CAMS = window.AUBE_C, LOOK = window.AUBE_L, CAFE = { arche: [2.1, 5.7, 1.5, 0.62, 0.6, 0.74, 0.5], chene: [0.5, 1.35, 1.36, 0.74], noyer: [0.55, 1.25, 1.5, 0.72], ligne: [0.48, 3.9, 1.5, 0.7] };
 if (box) {
   const v = new Viewer(box); window.__v3 = v; let asked = false; const fail = (e) => { console.warn('3D temps réel indisponible', e); const m = $('.vid video', document); v.st.classList.add('ok'); const f = document.createElement('video'); f.className = 'v3-vid'; f.muted = f.loop = f.playsInline = f.autoplay = true; f.src = m ? m.getAttribute('src').replace('film.mp4', 'assemblage.mp4') : ''; v.st.insertBefore(f, v.cv.nextSibling); };
   const go = () => { if (!asked) { asked = true; v.start().catch(fail); } };
