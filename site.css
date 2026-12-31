@@ -629,7 +629,8 @@ footer .word { font-family: var(--f-display); font-size: clamp(60px, 17.6vw, 340
 .cine-txt.on { opacity: 1; visibility: visible; transform: none; transition: opacity .6s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
 .no-js .cine-txt:first-child { opacity: 1; visibility: visible; transform: none; }
 .cine-txt .eyebrow { margin: 0; } .nw { white-space: nowrap; }
-@media (max-width: 760px) { :is(.meta, .cine-txt .eyebrow) > .sep { display: none; } :is(.meta, .cine-txt .eyebrow) > .nw { display: block; } }
+@media (max-width: 760px) { .meta > .sep { display: none; } .meta > .nw { display: block; } }
+@media (max-width: 1320px) { .cine-txt .eyebrow > .sep { display: none; } .cine-txt .eyebrow > .nw { display: block; } }
 .cine-name { margin: 20px 0 22px; font-family: var(--f-display); font-weight: 400; font-size: clamp(46px, min(6.6vw, 13vh), 132px); line-height: .98; letter-spacing: -.015em; text-wrap: balance; color: var(--ink); }
 .cine-d { margin: 0 0 26px; max-width: 34ch; font-size: clamp(16px, 1.45vw, 20px); color: var(--ink); text-wrap: pretty; }
 .cine-txt .btn { pointer-events: auto; }
